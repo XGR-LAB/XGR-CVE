@@ -234,6 +234,20 @@ func main() {
 		if len(targets) > 0 {
 			primaryTarget = targets[0]
 		}
+		challengeKindByKey := make(map[string]string, len(chEntries))
+		for _, ce := range chEntries {
+			k := strings.ToUpper(strings.TrimSpace(ce.TemplateID)) + "|" + strings.TrimSpace(ce.URL)
+			if challengeKindByKey[k] == "" {
+				challengeKindByKey[k] = ce.Kind
+			}
+		}
+		for i := range records {
+			k := strings.ToUpper(strings.TrimSpace(records[i].TemplateID)) + "|" + strings.TrimSpace(records[i].URL)
+			if kind, ok := challengeKindByKey[k]; ok {
+				records[i].PriorChallenge = kind
+				records[i].PhaseStatus = "PASSED_AFTER_CHALLENGE"
+			}
+		}
 		b := report.BuildBundleReport(primaryTarget, records, chEntries, time.Now().UTC())
 		if err := report.WriteBundleJSON(*outJSON, b); err != nil {
 			fmt.Fprintf(os.Stderr, "[XGR-CVE] write json error: %v\n", err)

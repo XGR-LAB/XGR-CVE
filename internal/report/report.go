@@ -27,7 +27,9 @@ type NormalizedFinding struct {
 	Evidence     string            `json:"evidence"`
 	Extracted    map[string]string `json:"extracted,omitempty"`
 	EvidenceHash string            `json:"evidence_hash"`
-	ProxySignals map[string]string `json:"proxy_signals,omitempty"`
+	ProxySignals   map[string]string `json:"proxy_signals,omitempty"`
+	PriorChallenge string            `json:"prior_challenge,omitempty"`
+	PhaseStatus    string            `json:"phase_status,omitempty"`
 }
 
 type SeveritySummary struct {
@@ -296,7 +298,7 @@ APP_DEBUG=false`,
 		}
 	case strings.Contains(id, "CI"):
 		return remediationGuide{
-			Label:   "Framework Error Disclosure",
+			Label:   "Config / Manifest Exposure",
 			Summary: "Halaman error CodeIgniter menampilkan detail internal/stacktrace.",
 			Impact:  "Membantu penyerang memetakan struktur kode, versi framework, dan jalur file server.",
 			Verify:  "Uji rute tidak valid di production dan pastikan hanya halaman error generik yang tampil.",
@@ -383,7 +385,7 @@ add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-a
 		}
 	default:
 		return remediationGuide{
-			Label:   "Baseline Triage Signal",
+			Label:   "Triage / Artifact Signal",
 			Summary: "Temuan baseline/informasional terdeteksi oleh template triage.",
 			Impact:  "Perlu validasi konteks apakah endpoint/header tersebut memang dimaksudkan untuk publik.",
 			Verify:  "Cocokkan dengan scope audit dan pastikan tidak ada kebocoran data sensitif.",
@@ -480,6 +482,9 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 			b.WriteString(fmt.Sprintf("- **Proxy / CDN Signals:** `%s`\n", escapeMDInlineCode(string(rawProxy))))
 		}
 		b.WriteString(fmt.Sprintf("- **Cara Verifikasi Aman:** %s\n", guide.Verify))
+		if it.PriorChallenge != "" || it.PhaseStatus != "" {
+			b.WriteString(fmt.Sprintf("- **Phase / Edge Trace:** `%s` (prior_challenge: `%s`)\n", escapeMDInlineCode(it.PhaseStatus), escapeMDInlineCode(it.PriorChallenge)))
+		}
 		b.WriteString(fmt.Sprintf("- **SHA-256 Evidence:** `%s`\n\n", it.EvidenceHash))
 
 		b.WriteString("**Langkah Perbaikan:**\n")

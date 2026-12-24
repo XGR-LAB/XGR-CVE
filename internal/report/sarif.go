@@ -71,7 +71,7 @@ func WriteSARIF(path string, items []NormalizedFinding) error {
 		Version: "2.1.0",
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Runs: []sarifRun{{
-			Tool: sarifTool{Driver: sarifDriver{Name: "xgr-cve", Version: "v4"}},
+			Tool: sarifTool{Driver: sarifDriver{Name: "xgr-cve", Version: "v6"}},
 			Results: results,
 		}},
 	}
