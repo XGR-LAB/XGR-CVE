@@ -187,7 +187,7 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 	host := extractHost(base)
 	vars := make(map[string]string)
 	r.chainMu.RLock()
-	if hVars, ok := r.chainVars[host]; ok {
+	if hVars, ok := r.chainVars[base]; ok {
 		for k, v := range hVars {
 			vars[k] = v
 		}
@@ -239,7 +239,7 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 
 			banner := string(buf[:n])
 			extracted := runExtractors(http.Header{}, banner, rq.Extractors)
-			r.storeChainVars(host, extracted)
+			r.storeChainVars(base, extracted)
 			for k, v := range extracted {
 				vars[k] = v
 			}
@@ -332,7 +332,7 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 		}
 
 		extracted := runExtractors(resp.Header, body, rq.Extractors)
-		r.storeChainVars(host, extracted)
+		r.storeChainVars(base, extracted)
 		for k, v := range extracted {
 			vars[k] = v
 		}
@@ -614,6 +614,12 @@ func allRegex(hay string, exprs []string) bool {
 		}
 	}
 	return true
+}
+
+func (r *Runner) ResetChainVars() {
+	r.chainMu.Lock()
+	r.chainVars = nil
+	r.chainMu.Unlock()
 }
 
 func (r *Runner) storeChainVars(host string, extracted map[string]string) {

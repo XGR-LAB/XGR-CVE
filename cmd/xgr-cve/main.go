@@ -188,6 +188,9 @@ func main() {
 		if prov != nil {
 			if tok, err := prov.NewToken(*oastTag); err == nil {
 				fmt.Fprintf(os.Stderr, "[XGR-CVE][OAST] token=%s callback=%s\n", tok, prov.CallbackURL(tok))
+				if *oastEscalate && (*oastProvider != "webhook" || *oastPollTimeout <= 0 || *oastPollURL == "") {
+					fmt.Fprintln(os.Stderr, "[XGR-CVE][WARN] -oast-escalate enabled but webhook polling is incomplete (-oast-provider=webhook, -oast-poll-url, -oast-poll-timeout)")
+				}
 				if *oastProvider == "webhook" && *oastPollTimeout > 0 && *oastPollURL != "" {
 					pCtx, pCancel := context.WithTimeout(ctx, *oastPollTimeout)
 					vr := oast.PollWebhookToken(pCtx, &http.Client{Timeout: *oastPollTimeout}, *oastPollURL, tok)
