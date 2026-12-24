@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,7 @@ type BundleReport struct {
 	GeneratedAt       string           `json:"generated_at"`
 	Status            string           `json:"status"`
 	ChallengedTargets int              `json:"challenged_targets"`
+	UniqueChallenges  int              `json:"unique_challenges"`
 	Challenges        []ChallengeEntry `json:"challenges"`
 	Total             int              `json:"total"`
 	BySeverity        map[string]int   `json:"by_severity"`
@@ -60,11 +62,17 @@ func BuildBundleReport(target string, records []NormalizedFinding, challenges []
 	if records == nil {
 		records = []NormalizedFinding{}
 	}
+	seen := make(map[string]struct{}, len(challenges))
+	for _, ce := range challenges {
+		k := strings.ToUpper(strings.TrimSpace(ce.TemplateID)) + "|" + strings.TrimSpace(ce.URL)
+		seen[k] = struct{}{}
+	}
 	return BundleReport{
 		Target:            target,
 		GeneratedAt:       now.UTC().Format(time.RFC3339),
 		Status:            status,
 		ChallengedTargets: len(challenges),
+		UniqueChallenges:  len(seen),
 		Challenges:        challenges,
 		Total:             len(records),
 		BySeverity:        counts,

@@ -39,6 +39,7 @@ func main() {
 	ratePerSec := flag.Float64("rate", 5, "requests per second per host")
 	maxBackoff := flag.Duration("max-backoff", 30*time.Second, "max rate-limit backoff duration")
 	jitterMax := flag.Duration("jitter-max", 0, "max random jitter added per request")
+	challengeCooldown := flag.Duration("challenge-cooldown", 0, "optional base cooldown per recorded edge challenge")
 	cookieJar := flag.Bool("cookie-jar", false, "enable per-scan session cookie jar")
 	authHeader := flag.String("auth-header", "", "optional default auth header (format: Key: Value)")
 	retries := flag.Int("retries", 1, "retries on transient error/429/503")
@@ -161,6 +162,7 @@ func main() {
 	}
 	runner := engine.NewRunner(*timeout, *concurrency, policy, limiter, *retries)
 	runner.Session = sessStore
+	runner.ChallengeCooldown = *challengeCooldown
 	if *maxBodyBytes > 0 {
 		runner.MaxBodyBytes = *maxBodyBytes
 	}
@@ -234,19 +236,24 @@ func main() {
 		if len(targets) > 0 {
 			primaryTarget = targets[0]
 		}
-		challengeKindByKey := make(map[string]string, len(chEntries))
+		challengeByKey := make(map[string]report.ChallengeEntry, len(chEntries))
 		for _, ce := range chEntries {
 			k := strings.ToUpper(strings.TrimSpace(ce.TemplateID)) + "|" + strings.TrimSpace(ce.URL)
-			if challengeKindByKey[k] == "" {
-				challengeKindByKey[k] = ce.Kind
+			if prev, ok := challengeByKey[k]; !ok || ce.Timestamp.After(prev.Timestamp) {
+				challengeByKey[k] = ce
 			}
 		}
 		for i := range records {
 			k := strings.ToUpper(strings.TrimSpace(records[i].TemplateID)) + "|" + strings.TrimSpace(records[i].URL)
-			if kind, ok := challengeKindByKey[k]; ok {
-				records[i].PriorChallenge = kind
-				records[i].PhaseStatus = "PASSED_AFTER_CHALLENGE"
+			if ce, ok := challengeByKey[k]; ok {
+				recTS, err := time.Parse(time.RFC3339, records[i].Timestamp)
+				if err != nil || ce.Timestamp.IsZero() || !ce.Timestamp.After(recTS) {
+					records[i].PriorChallenge = ce.Kind
+					records[i].PhaseStatus = "PASSED_AFTER_CHALLENGE"
+					continue
+				}
 			}
+			records[i].PhaseStatus = "BASELINE_PASS"
 		}
 		b := report.BuildBundleReport(primaryTarget, records, chEntries, time.Now().UTC())
 		if err := report.WriteBundleJSON(*outJSON, b); err != nil {
@@ -262,9 +269,15 @@ func main() {
 	}
 	if *outJSON != "" && len(challenges) > 0 {
 		chalPath := strings.TrimSuffix(*outJSON, ".json") + ".challenges.json"
+		uniqChal := make(map[string]struct{}, len(challenges))
+		for _, c := range challenges {
+			k := strings.ToUpper(strings.TrimSpace(c.TemplateID)) + "|" + strings.TrimSpace(c.URL)
+			uniqChal[k] = struct{}{}
+		}
 		payload := map[string]any{
 			"status":             "INCONCLUSIVE_CHALLENGED",
 			"challenged_targets": len(challenges),
+			"unique_challenges":  len(uniqChal),
 			"challenges":         challenges,
 		}
 		if raw, err := json.MarshalIndent(payload, "", "  "); err == nil {

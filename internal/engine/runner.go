@@ -20,6 +20,9 @@ import (
 )
 
 type Runner struct {
+	challengeCount     int64
+	challengeUntilNano int64
+	ChallengeCooldown  time.Duration
 	Client       *http.Client
 	Concurrency  int
 	Policy       guard.Policy

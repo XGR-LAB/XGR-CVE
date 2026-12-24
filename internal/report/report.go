@@ -230,6 +230,21 @@ func escapeMDInlineCode(s string) string {
 	return strings.ReplaceAll(s, "`", "'")
 }
 
+func isSampleFinding(it NormalizedFinding) bool {
+	return strings.EqualFold(strings.TrimSpace(it.TemplateID), "XGR-EX-001")
+}
+
+func splitSampleFindings(items []NormalizedFinding) (actionable []NormalizedFinding, samples []NormalizedFinding) {
+	for _, it := range items {
+		if isSampleFinding(it) {
+			samples = append(samples, it)
+		} else {
+			actionable = append(actionable, it)
+		}
+	}
+	return actionable, samples
+}
+
 func severityBadge(sev string) string {
 	switch strings.ToLower(strings.TrimSpace(sev)) {
 	case "critical":
@@ -403,7 +418,8 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	sum := Summarize(items)
+	actionable, samples := splitSampleFindings(items)
+	sum := Summarize(actionable)
 	generatedAt := time.Now().UTC().Format(time.RFC3339)
 
 	var targets []string
@@ -428,6 +444,9 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 	b.WriteString(fmt.Sprintf("- **Target:** `%s`\n", escapeMDInlineCode(targetLabel)))
 	b.WriteString(fmt.Sprintf("- **Total Temuan:** **%d** (High: %d, Medium: %d, Low: %d, Info: %d)\n",
 		sum.Total, sum.High, sum.Medium, sum.Low, sum.Info))
+	if len(samples) > 0 {
+		b.WriteString(fmt.Sprintf("- **Sample / Reachability Checks:** %d (excluded from finding count)\n", len(samples)))
+	}
 	b.WriteString("- **Metode:** Non-destructive triage (fokus deteksi eksposur, konfigurasi, dan fingerprinting aman untuk kebutuhan bug hunting / audit internal).\n\n")
 
 	b.WriteString("## Ringkasan Severity\n\n")
@@ -436,11 +455,11 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 	b.WriteString(fmt.Sprintf("| %d | %d | %d | %d | %d | %d | **%d** |\n\n",
 		sum.Critical, sum.High, sum.Medium, sum.Low, sum.Info, sum.Unknown, sum.Total))
 
-	if len(items) > 0 {
+	if len(actionable) > 0 {
 		b.WriteString("## Daftar Temuan\n\n")
 		b.WriteString("| No | Severity | Template | Kategori | Status | URL | Hash |\n")
 		b.WriteString("| :---: | :--- | :--- | :--- | :---: | :--- | :--- |\n")
-		for i, it := range items {
+		for i, it := range actionable {
 			guide := buildRemediationGuide(it)
 			shortHash := it.EvidenceHash
 			if len(shortHash) > 12 {
@@ -462,9 +481,14 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 	b.WriteString("## Detail Temuan & Referensi Perbaikan\n\n")
 	for i, it := range items {
 		guide := buildRemediationGuide(it)
-		b.WriteString(fmt.Sprintf("### %d. `%s` — %s *(%s)*\n\n",
+		sampleTag := ""
+		if isSampleFinding(it) {
+			sampleTag = " `[sample]`"
+		}
+		b.WriteString(fmt.Sprintf("### %d. `%s`%s — %s *(%s)*\n\n",
 			i+1,
 			escapeMDInlineCode(it.TemplateID),
+			sampleTag,
 			escapeMDInlineCode(it.URL),
 			escapeMDInlineCode(guide.Label),
 		))
