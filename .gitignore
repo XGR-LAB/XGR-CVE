@@ -1,4 +1,25 @@
+# Go binaries & build cache
+xgr-cve
+*.exe
+*.test
+*.out
+coverage.out
+
+# Local scan artifacts & runtime outputs
 reports/runs/
+reports/tmp/
 *.sarif
-*-all-templates.*
+*.challenges.json
 result*.json
+*-all-templates.*
+challenges*.json
+*.state.json
+
+# Editor / OS / temp files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
