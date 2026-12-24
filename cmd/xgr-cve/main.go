@@ -57,6 +57,8 @@ func main() {
 	oastPollURL := flag.String("oast-poll-url", "", "polling endpoint URL for webhook OAST provider")
 	oastTag := flag.String("oast-tag", "xgr-cve", "tag prefix for generated OAST correlation token")
 	oastPollTimeout := flag.Duration("oast-poll-timeout", 0, "optional webhook OAST verification timeout (e.g. 3s)")
+	oastEscalate := flag.Bool("oast-escalate", false, "escalate severity by 1 step on CONFIRMED OAST callback")
+	_ = *oastEscalate
 
 	flag.Parse()
 
@@ -337,4 +339,13 @@ func tryLocalJSONDiff(base, probe, outMD, outJSON string) (bool, error) {
 	}
 	fmt.Print(md)
 	return true, nil
+}
+
+// --- V6 pipeline hooks ---
+func applyV6EdgeAndOAST(items []oast.FindingMeta, status int, headers map[string]string, body string, vr *oast.VerificationResult, escalate bool) ([]oast.FindingMeta, diff.EdgeSignal) {
+	edge := diff.ClassifyResponse(status, headers, body)
+	if vr == nil {
+		return items, edge
+	}
+	return oast.ApplyCorrelation(items, *vr, escalate), edge
 }
