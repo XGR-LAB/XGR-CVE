@@ -2,26 +2,26 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
-	"github.com/XGR-LAB/xgr-cve/internal/oast"
 	"io"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
-	"encoding/json"
 	"github.com/XGR-LAB/xgr-cve/internal/diff"
 	"github.com/XGR-LAB/xgr-cve/internal/engine"
 	"github.com/XGR-LAB/xgr-cve/internal/guard"
 	"github.com/XGR-LAB/xgr-cve/internal/loader"
+	"github.com/XGR-LAB/xgr-cve/internal/oast"
 	"github.com/XGR-LAB/xgr-cve/internal/ratelimit"
 	"github.com/XGR-LAB/xgr-cve/internal/report"
 	"github.com/XGR-LAB/xgr-cve/internal/session"
-	"path/filepath"
 )
 
 func main() {
@@ -59,7 +59,6 @@ func main() {
 	oastTag := flag.String("oast-tag", "xgr-cve", "tag prefix for generated OAST correlation token")
 	oastPollTimeout := flag.Duration("oast-poll-timeout", 0, "optional webhook OAST verification timeout (e.g. 3s)")
 	oastEscalate := flag.Bool("oast-escalate", false, "escalate severity by 1 step on CONFIRMED OAST callback")
-	_ = *oastEscalate
 
 	flag.Parse()
 
@@ -194,6 +193,7 @@ func main() {
 					vr := oast.PollWebhookToken(pCtx, &http.Client{Timeout: *oastPollTimeout}, *oastPollURL, tok)
 					pCancel()
 					fmt.Fprintf(os.Stderr, "[XGR-CVE][OAST] verify token=%s status=%s matches=%d\n", vr.Token, vr.Status, len(vr.Matches))
+					records = applyOASTCorrelationToRecords(records, vr, *oastEscalate)
 				}
 			}
 		}
@@ -290,6 +290,35 @@ func main() {
 			os.Exit(1)
 		}
 	}
+}
+
+func applyOASTCorrelationToRecords(records []report.NormalizedFinding, vr oast.VerificationResult, escalate bool) []report.NormalizedFinding {
+	if len(records) == 0 || strings.TrimSpace(vr.Token) == "" {
+		return records
+	}
+	metas := make([]oast.FindingMeta, len(records))
+	for i, r := range records {
+		metas[i] = oast.FindingMeta{
+			TemplateID: r.TemplateID,
+			URL:        r.URL,
+			Evidence:   r.Evidence,
+			Severity:   r.Severity,
+		}
+	}
+	correlated, _ := applyV6EdgeAndOAST(metas, 0, nil, "", &vr, escalate)
+	out := make([]report.NormalizedFinding, len(records))
+	copy(out, records)
+	for i := range out {
+		if i < len(correlated) && correlated[i].OASTStatus != "" {
+			out[i].Severity = correlated[i].Severity
+			if out[i].ProxySignals == nil {
+				out[i].ProxySignals = make(map[string]string)
+			}
+			out[i].ProxySignals["oast_status"] = correlated[i].OASTStatus
+			out[i].ProxySignals["oast_hits"] = fmt.Sprintf("%d", correlated[i].OASTHits)
+		}
+	}
+	return out
 }
 
 func fetchSimple(ctx context.Context, timeout time.Duration, rawURL string) (int, string, error) {

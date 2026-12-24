@@ -35,3 +35,28 @@ func TestDetectChallenge_NormalJSONResponse(t *testing.T) {
 		t.Fatalf("expected no challenge for composer.json payload, got %+v", got)
 	}
 }
+
+func TestDetectChallenge_Normal403ForbiddenNotFalsePositive(t *testing.T) {
+	hdr := http.Header{}
+	hdr.Set("Server", "nginx")
+	hdr.Set("Content-Type", "text/html")
+
+	body := []byte(`<html><body><h1>403 Forbidden</h1><p>Access denied.</p></body></html>`)
+
+	got := DetectChallenge(http.StatusForbidden, hdr, body)
+	if got.Detected {
+		t.Fatalf("expected plain 403 not to be flagged as challenge, got %+v", got)
+	}
+}
+
+func TestDetectChallenge_CFMitigatedHeader(t *testing.T) {
+	hdr := http.Header{}
+	hdr.Set("Server", "cloudflare")
+	hdr.Set("Cf-Mitigated", "challenge")
+	hdr.Set("Content-Type", "text/html")
+
+	got := DetectChallenge(http.StatusForbidden, hdr, []byte(`<html></html>`))
+	if !got.Detected || got.Kind != "cloudflare_challenge" {
+		t.Fatalf("expected cloudflare_challenge, got %+v", got)
+	}
+}

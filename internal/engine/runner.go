@@ -34,6 +34,9 @@ type Runner struct {
 
 	challengeMu sync.Mutex
 	challenges  []ChallengeRecord
+
+	chainMu   sync.RWMutex
+	chainVars map[string]map[string]string
 }
 
 func NewRunner(timeout time.Duration, concurrency int, policy guard.Policy, limiter *ratelimit.Controller, retries int) *Runner {
@@ -183,6 +186,13 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 	var out []model.Finding
 	host := extractHost(base)
 	vars := make(map[string]string)
+	r.chainMu.RLock()
+	if hVars, ok := r.chainVars[host]; ok {
+		for k, v := range hVars {
+			vars[k] = v
+		}
+	}
+	r.chainMu.RUnlock()
 
 	for stepIdx, rq := range tpl.Requests {
 		proto := strings.ToLower(strings.TrimSpace(rq.Protocol))
@@ -229,6 +239,7 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 
 			banner := string(buf[:n])
 			extracted := runExtractors(http.Header{}, banner, rq.Extractors)
+			r.storeChainVars(host, extracted)
 			for k, v := range extracted {
 				vars[k] = v
 			}
@@ -321,6 +332,7 @@ func (r *Runner) exec(ctx context.Context, base string, tpl model.Template) []mo
 		}
 
 		extracted := runExtractors(resp.Header, body, rq.Extractors)
+		r.storeChainVars(host, extracted)
 		for k, v := range extracted {
 			vars[k] = v
 		}
@@ -604,73 +616,237 @@ func allRegex(hay string, exprs []string) bool {
 	return true
 }
 
+func (r *Runner) storeChainVars(host string, extracted map[string]string) {
+	if host == "" || len(extracted) == 0 {
+		return
+	}
+	r.chainMu.Lock()
+	if r.chainVars == nil {
+		r.chainVars = make(map[string]map[string]string)
+	}
+	if r.chainVars[host] == nil {
+		r.chainVars[host] = make(map[string]string)
+	}
+	for k, v := range extracted {
+		if strings.TrimSpace(k) != "" {
+			r.chainVars[host][k] = v
+		}
+	}
+	r.chainMu.Unlock()
+}
+
+type dslTokKind int
+
+const (
+	dslTokEOF dslTokKind = iota
+	dslTokLParen
+	dslTokRParen
+	dslTokNot
+	dslTokAnd
+	dslTokOr
+	dslTokExpr
+)
+
+type dslToken struct {
+	kind dslTokKind
+	val  string
+}
+
+func tokenizeDSL(input string) []dslToken {
+	var toks []dslToken
+	var buf strings.Builder
+	var quote byte
+	inFunc := 0
+
+	flush := func() {
+		s := strings.TrimSpace(buf.String())
+		buf.Reset()
+		if s != "" {
+			toks = append(toks, dslToken{kind: dslTokExpr, val: s})
+		}
+	}
+
+	for i := 0; i < len(input); i++ {
+		c := input[i]
+		if quote != 0 {
+			buf.WriteByte(c)
+			if c == quote && (i == 0 || input[i-1] != '\\') {
+				quote = 0
+			}
+			continue
+		}
+		if c == '\'' || c == '"' {
+			quote = c
+			buf.WriteByte(c)
+			continue
+		}
+		if c == '(' && buf.Len() > 0 && isIdentStart(buf.String()) {
+			inFunc++
+			buf.WriteByte(c)
+			continue
+		}
+		if inFunc > 0 {
+			buf.WriteByte(c)
+			if c == '(' {
+				inFunc++
+			} else if c == ')' {
+				inFunc--
+			}
+			continue
+		}
+		if c == '(' {
+			flush()
+			toks = append(toks, dslToken{kind: dslTokLParen})
+			continue
+		}
+		if c == ')' {
+			flush()
+			toks = append(toks, dslToken{kind: dslTokRParen})
+			continue
+		}
+		if c == '!' && (i+1 >= len(input) || input[i+1] != '=') {
+			flush()
+			toks = append(toks, dslToken{kind: dslTokNot})
+			continue
+		}
+		if i+1 < len(input) && input[i] == '&' && input[i+1] == '&' {
+			flush()
+			toks = append(toks, dslToken{kind: dslTokAnd})
+			i++
+			continue
+		}
+		if i+1 < len(input) && input[i] == '|' && input[i+1] == '|' {
+			flush()
+			toks = append(toks, dslToken{kind: dslTokOr})
+			i++
+			continue
+		}
+		buf.WriteByte(c)
+	}
+	flush()
+	toks = append(toks, dslToken{kind: dslTokEOF})
+	return toks
+}
+
+func isIdentStart(s string) bool {
+	s = strings.TrimSpace(s)
+	return strings.HasPrefix(s, "contains")
+}
+
+type dslParser struct {
+	toks []dslToken
+	pos  int
+	ctx  dslEvalCtx
+}
+
+type dslEvalCtx struct {
+	status  int
+	hdr     string
+	body    string
+	byteLen int
+}
+
+func (p *dslParser) peek() dslToken {
+	if p.pos >= len(p.toks) {
+		return dslToken{kind: dslTokEOF}
+	}
+	return p.toks[p.pos]
+}
+
+func (p *dslParser) next() dslToken {
+	t := p.peek()
+	if p.pos < len(p.toks) {
+		p.pos++
+	}
+	return t
+}
+
+func (p *dslParser) parseOr() bool {
+	v := p.parseAnd()
+	for p.peek().kind == dslTokOr {
+		p.next()
+		r := p.parseAnd()
+		v = v || r
+	}
+	return v
+}
+
+func (p *dslParser) parseAnd() bool {
+	v := p.parseUnary()
+	for p.peek().kind == dslTokAnd {
+		p.next()
+		r := p.parseUnary()
+		v = v && r
+	}
+	return v
+}
+
+func (p *dslParser) parseUnary() bool {
+	if p.peek().kind == dslTokNot {
+		p.next()
+		return !p.parseUnary()
+	}
+	if p.peek().kind == dslTokLParen {
+		p.next()
+		v := p.parseOr()
+		if p.peek().kind == dslTokRParen {
+			p.next()
+		}
+		return v
+	}
+	t := p.next()
+	if t.kind != dslTokExpr {
+		return false
+	}
+	return evalDSLAtom(p.ctx, t.val)
+}
+
+func evalDSLAtom(ctx dslEvalCtx, e string) bool {
+	e = strings.TrimSpace(e)
+	switch {
+	case strings.HasPrefix(e, "status=="):
+		want := strings.TrimSpace(strings.TrimPrefix(e, "status=="))
+		return fmt.Sprintf("%d", ctx.status) == want
+	case strings.HasPrefix(e, "len>") || strings.HasPrefix(e, "content_length>"):
+		rawNum := e
+		if strings.HasPrefix(e, "content_length>") {
+			rawNum = strings.TrimPrefix(e, "content_length>")
+		} else {
+			rawNum = strings.TrimPrefix(e, "len>")
+		}
+		var n int
+		if _, err := fmt.Sscanf(strings.TrimSpace(rawNum), "%d", &n); err != nil {
+			return false
+		}
+		return ctx.byteLen > n
+	case strings.HasPrefix(e, "contains(body,") && strings.HasSuffix(e, ")"):
+		q := strings.Trim(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(e, "contains(body,"), ")")), `"'`)
+		return strings.Contains(ctx.body, q)
+	case strings.HasPrefix(e, "contains(header,") && strings.HasSuffix(e, ")"):
+		q := strings.Trim(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(e, "contains(header,"), ")")), `"'`)
+		return strings.Contains(strings.ToLower(ctx.hdr), strings.ToLower(q))
+	default:
+		return false
+	}
+}
+
 func evalDSLLite(status int, headers http.Header, body string, byteLen int, exprs []string) bool {
 	if len(exprs) == 0 {
 		return false
 	}
-	hdr := flattenHeaders(headers)
+	ctx := dslEvalCtx{
+		status:  status,
+		hdr:     flattenHeaders(headers),
+		body:    body,
+		byteLen: byteLen,
+	}
 	for _, expr := range exprs {
 		e := strings.TrimSpace(expr)
 		if e == "" {
 			continue
 		}
-		if strings.HasPrefix(e, "!") {
-			if evalDSLLite(status, headers, body, byteLen, []string{strings.TrimSpace(e[1:])}) {
-				return false
-			}
-			continue
-		}
-		if strings.Contains(e, "||") {
-			parts := strings.Split(e, "||")
-			ok := false
-			for _, part := range parts {
-				if evalDSLLite(status, headers, body, byteLen, []string{part}) {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				return false
-			}
-			continue
-		}
-		if strings.Contains(e, "&&") {
-			parts := strings.Split(e, "&&")
-			for _, part := range parts {
-				if !evalDSLLite(status, headers, body, byteLen, []string{part}) {
-					return false
-				}
-			}
-			continue
-		}
-		switch {
-		case strings.HasPrefix(e, "status=="):
-			want := strings.TrimSpace(strings.TrimPrefix(e, "status=="))
-			if fmt.Sprintf("%d", status) != want {
-				return false
-			}
-		case strings.HasPrefix(e, "len>") || strings.HasPrefix(e, "content_length>"):
-			rawNum := e
-			if strings.HasPrefix(e, "content_length>") {
-				rawNum = strings.TrimPrefix(e, "content_length>")
-			} else {
-				rawNum = strings.TrimPrefix(e, "len>")
-			}
-			var n int
-			if _, err := fmt.Sscanf(strings.TrimSpace(rawNum), "%d", &n); err != nil || byteLen <= n {
-				return false
-			}
-		case strings.HasPrefix(e, "contains(body,") && strings.HasSuffix(e, ")"):
-			q := strings.Trim(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(e, "contains(body,"), ")")), `"'`)
-			if !strings.Contains(body, q) {
-				return false
-			}
-		case strings.HasPrefix(e, "contains(header,") && strings.HasSuffix(e, ")"):
-			q := strings.Trim(strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(e, "contains(header,"), ")")), `"'`)
-			if !strings.Contains(strings.ToLower(hdr), strings.ToLower(q)) {
-				return false
-			}
-		default:
+		p := &dslParser{toks: tokenizeDSL(e), ctx: ctx}
+		if !p.parseOr() {
 			return false
 		}
 	}

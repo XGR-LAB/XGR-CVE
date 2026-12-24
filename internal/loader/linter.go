@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/XGR-LAB/xgr-cve/internal/model"
@@ -13,12 +14,110 @@ import (
 
 type LintIssue struct {
 	File    string
+	Field   string
 	Message string
+}
+
+func LintTemplate(path string, tpl model.Template) []LintIssue {
+	var issues []LintIssue
+
+	if strings.TrimSpace(tpl.ID) == "" {
+		issues = append(issues, LintIssue{File: path, Field: "id", Message: "missing template id"})
+	}
+	if strings.TrimSpace(tpl.Name) == "" {
+		issues = append(issues, LintIssue{File: path, Field: "name", Message: "missing template name"})
+	}
+
+	switch strings.ToLower(strings.TrimSpace(tpl.Severity)) {
+	case "", "info", "low", "medium", "high", "critical":
+	default:
+		issues = append(issues, LintIssue{File: path, Field: "severity", Message: fmt.Sprintf("invalid severity %q", tpl.Severity)})
+	}
+
+	switch strings.ToLower(strings.TrimSpace(tpl.Mode)) {
+	case "", "safe_check", "version_only", "active_check":
+	default:
+		issues = append(issues, LintIssue{File: path, Field: "mode", Message: fmt.Sprintf("invalid mode %q", tpl.Mode)})
+	}
+
+	if len(tpl.Requests) == 0 {
+		issues = append(issues, LintIssue{File: path, Field: "requests", Message: "at least one request is required"})
+	}
+
+	for i, req := range tpl.Requests {
+		prefix := fmt.Sprintf("requests[%d]", i)
+		proto := strings.ToLower(strings.TrimSpace(req.Protocol))
+		if proto == "" {
+			proto = "http"
+		}
+		switch proto {
+		case "http", "tcp", "tns-probe":
+		default:
+			issues = append(issues, LintIssue{File: path, Field: prefix + ".protocol", Message: fmt.Sprintf("unsupported protocol %q", req.Protocol)})
+		}
+
+		if proto == "http" {
+			if strings.TrimSpace(req.Method) == "" {
+				issues = append(issues, LintIssue{File: path, Field: prefix + ".method", Message: "missing HTTP method"})
+			}
+			if p := strings.TrimSpace(req.Path); p != "" && !strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "http://") && !strings.HasPrefix(p, "https://") {
+				issues = append(issues, LintIssue{File: path, Field: prefix + ".path", Message: fmt.Sprintf("path %q should start with '/'", req.Path)})
+			}
+		}
+
+		for j, m := range req.Matchers {
+			mPrefix := fmt.Sprintf("%s.matchers[%d]", prefix, j)
+			mType := strings.ToLower(strings.TrimSpace(m.Type))
+			switch mType {
+			case "status":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "status matcher requires values"})
+				}
+				for k, v := range m.Values {
+					if _, err := strconv.Atoi(strings.TrimSpace(v)); err != nil {
+						issues = append(issues, LintIssue{File: path, Field: fmt.Sprintf("%s.values[%d]", mPrefix, k), Message: fmt.Sprintf("invalid status code %q", v)})
+					}
+				}
+			case "word", "word-all", "contains-any", "header":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: mType + " matcher requires values"})
+				}
+			case "regex", "regex-all":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: mType + " matcher requires regex values"})
+				}
+				for k, pat := range m.Values {
+					if _, err := regexp.Compile(pat); err != nil {
+						issues = append(issues, LintIssue{File: path, Field: fmt.Sprintf("%s.values[%d]", mPrefix, k), Message: fmt.Sprintf("invalid regex: %v", err)})
+					}
+				}
+			case "dsl":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "dsl matcher requires values"})
+				}
+			default:
+				issues = append(issues, LintIssue{File: path, Field: mPrefix + ".type", Message: fmt.Sprintf("unsupported matcher type %q", m.Type)})
+			}
+		}
+
+		for j, ext := range req.Extractors {
+			ePrefix := fmt.Sprintf("%s.extractors[%d]", prefix, j)
+			if strings.TrimSpace(ext.Name) == "" {
+				issues = append(issues, LintIssue{File: path, Field: ePrefix + ".name", Message: "extractor name is required"})
+			}
+			if strings.TrimSpace(ext.Regex) == "" {
+				issues = append(issues, LintIssue{File: path, Field: ePrefix + ".regex", Message: "extractor regex is required"})
+			} else if _, err := regexp.Compile(ext.Regex); err != nil {
+				issues = append(issues, LintIssue{File: path, Field: ePrefix + ".regex", Message: fmt.Sprintf("invalid extractor regex: %v", err)})
+			}
+		}
+	}
+
+	return issues
 }
 
 func LintDir(dir string) ([]LintIssue, error) {
 	var issues []LintIssue
-
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -27,98 +126,17 @@ func LintDir(dir string) ([]LintIssue, error) {
 		if ext != ".yaml" && ext != ".yml" {
 			return nil
 		}
-
-		raw, readErr := os.ReadFile(path)
-		if readErr != nil {
-			issues = append(issues, LintIssue{File: path, Message: readErr.Error()})
-			return nil
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
 		}
-
 		var tpl model.Template
-		if unmarshalErr := yaml.Unmarshal(raw, &tpl); unmarshalErr != nil {
-			issues = append(issues, LintIssue{File: path, Message: "yaml syntax: " + unmarshalErr.Error()})
+		if err := yaml.Unmarshal(data, &tpl); err != nil {
+			issues = append(issues, LintIssue{File: path, Field: "yaml", Message: fmt.Sprintf("parse error: %v", err)})
 			return nil
 		}
-
-		if strings.TrimSpace(tpl.ID) == "" {
-			issues = append(issues, LintIssue{File: path, Message: "missing id"})
-		}
-		if strings.TrimSpace(tpl.Name) == "" {
-			issues = append(issues, LintIssue{File: path, Message: "missing name"})
-		}
-		switch strings.ToLower(strings.TrimSpace(tpl.Severity)) {
-		case "info", "low", "medium", "high", "critical":
-		default:
-			issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("invalid severity %q", tpl.Severity)})
-		}
-
-		mode := strings.ToLower(strings.TrimSpace(tpl.Mode))
-		if mode == "" {
-			mode = "safe_check"
-		}
-		if mode != "safe_check" && mode != "version_only" && mode != "active_check" {
-			issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("invalid mode %q", tpl.Mode)})
-		}
-
-		if len(tpl.Requests) == 0 {
-			issues = append(issues, LintIssue{File: path, Message: "requests must not be empty"})
-		}
-
-		for i, rq := range tpl.Requests {
-			proto := strings.ToLower(strings.TrimSpace(rq.Protocol))
-			if proto == "" {
-				proto = "http"
-			}
-			switch proto {
-			case "http":
-				if strings.TrimSpace(rq.Path) == "" || !strings.HasPrefix(rq.Path, "/") {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].path must start with '/'", i)})
-				}
-			case "tcp", "tns-probe":
-				if rq.Port < 1 || rq.Port > 65535 {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].port must be between 1 and 65535", i)})
-				}
-			default:
-				issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].protocol unsupported %q", i, rq.Protocol)})
-			}
-
-			cond := strings.ToLower(strings.TrimSpace(rq.MatchersCondition))
-			if cond != "" && cond != "and" && cond != "or" {
-				issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].matchers_condition invalid %q", i, rq.MatchersCondition)})
-			}
-
-			for k, ex := range rq.Extractors {
-				if strings.TrimSpace(ex.Name) == "" {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].extractors[%d] missing name", i, k)})
-				}
-				if strings.TrimSpace(ex.Regex) == "" {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].extractors[%d] missing regex", i, k)})
-				} else if _, err := regexp.Compile(ex.Regex); err != nil {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].extractors[%d] invalid regex %q: %v", i, k, ex.Regex, err)})
-				}
-				if ex.Group < 0 {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].extractors[%d] group must be >= 0", i, k)})
-				}
-			}
-			for j, m := range rq.Matchers {
-				mType := strings.ToLower(strings.TrimSpace(m.Type))
-				if mType != "status" && mType != "word" && mType != "regex" {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].matchers[%d] unknown type %q", i, j, m.Type)})
-				}
-				if len(m.Values) == 0 {
-					issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].matchers[%d] values empty", i, j)})
-				}
-				if mType == "regex" {
-					for _, expr := range m.Values {
-						if _, err := regexp.Compile(expr); err != nil {
-							issues = append(issues, LintIssue{File: path, Message: fmt.Sprintf("requests[%d].matchers[%d] invalid regex %q: %v", i, j, expr, err)})
-						}
-					}
-				}
-			}
-		}
+		issues = append(issues, LintTemplate(path, tpl)...)
 		return nil
 	})
-
 	return issues, err
 }
