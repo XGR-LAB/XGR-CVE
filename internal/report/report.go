@@ -567,3 +567,19 @@ func extractProxySignals(ext map[string]string) map[string]string {
 	}
 	return out
 }
+
+func WriteJSONL(path string, items []NormalizedFinding) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	var b strings.Builder
+	for _, it := range items {
+		raw, err := json.Marshal(it)
+		if err != nil {
+			return err
+		}
+		b.Write(raw)
+		b.WriteByte('\n')
+	}
+	return os.WriteFile(path, []byte(b.String()), 0o644)
+}

@@ -15,6 +15,7 @@ type Template struct {
 	CVE         string       `yaml:"cve,omitempty"`
 	Name        string       `yaml:"name"`
 	Severity    string       `yaml:"severity"`
+	Tags        []string     `yaml:"tags,omitempty" json:"tags,omitempty"`
 	Confidence  string       `yaml:"confidence,omitempty"`
 	Mode        string       `yaml:"mode"`
 	Description string       `yaml:"description,omitempty"`
@@ -41,6 +42,7 @@ type Req struct {
 	Body              string            `yaml:"body,omitempty"`
 	Extractors        []Extractor       `yaml:"extractors,omitempty"`
 	MatchersCondition string            `yaml:"matchers_condition,omitempty"` // and (default) | or
+	StopAtFirstMatch bool      `yaml:"stop_at_first_match,omitempty" json:"stop_at_first_match,omitempty"`
 	Matchers          []Matcher         `yaml:"matchers"`
 }
 
@@ -49,6 +51,8 @@ type Matcher struct {
 	Part     string   `yaml:"part,omitempty"`
 	Negative bool     `yaml:"negative,omitempty"`
 	Values   []string `yaml:"values"`
+	JSONPath string   `yaml:"json_path,omitempty" json:"json_path,omitempty"`
+	HashAlgo string   `yaml:"hash_algo,omitempty" json:"hash_algo,omitempty"`
 }
 
 type Finding struct {

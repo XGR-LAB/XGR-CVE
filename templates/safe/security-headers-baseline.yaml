@@ -1,12 +1,17 @@
-id: XGR-WEB-HDR-001
-cve: N/A
-name: Baseline XSS and Framing Header Check
+id: xgr-security-headers-baseline
+name: Baseline HTTP Security Headers Check
 severity: info
+tags:
+  - safe
+  - headers
+  - baseline
 mode: safe_check
+description: Checks presence of core defensive HTTP response headers.
 requests:
   - method: GET
     path: /
-    matchers_condition: or
     matchers:
-      - type: word
-        values: ['Content-Security-Policy', 'X-Frame-Options']
+      - type: header
+        part: header
+        values:
+          - X-Content-Type-Options

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -60,6 +61,12 @@ func main() {
 	oastPollTimeout := flag.Duration("oast-poll-timeout", 0, "optional webhook OAST verification timeout (e.g. 3s)")
 	oastEscalate := flag.Bool("oast-escalate", false, "escalate severity by 1 step on CONFIRMED OAST callback")
 
+	proxyURL := flag.String("proxy", "", "upstream HTTP/SOCKS5 proxy URL (e.g. http://127.0.0.1:8080 or socks5://127.0.0.1:1080)")
+	outJSONL := flag.String("o-jsonl", "", "write JSON Lines findings report path")
+	tagsFlag := flag.String("tags", "", "comma-separated template tags to include")
+	excludeTagsFlag := flag.String("exclude-tags", "", "comma-separated template tags to exclude")
+	minSeverity := flag.String("severity", "", "minimum template severity (info|low|medium|high|critical)")
+	resumeFile := flag.String("resume-file", "", "JSON checkpoint file to skip already-scanned targets and resume")
 	flag.Parse()
 
 	if *lintOnly {
@@ -131,6 +138,38 @@ func main() {
 		}
 		targets = append(targets, lines...)
 	}
+	if !*lintOnly && (*diffBaseURL == "" || *diffProbeURL == "") {
+		if fi, err := os.Stdin.Stat(); err == nil && (fi.Mode()&os.ModeCharDevice) == 0 {
+			stdinLines, err := readReaderLines(os.Stdin)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "[XGR-CVE] stdin read error: %v\n", err)
+				os.Exit(1)
+			}
+			targets = append(targets, stdinLines...)
+		}
+	}
+	var ck *session.Checkpoint
+	if strings.TrimSpace(*resumeFile) != "" {
+		var err error
+		ck, err = session.LoadCheckpoint(*resumeFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] resume-file error: %v\n", err)
+			os.Exit(1)
+		}
+		filtered := make([]string, 0, len(targets))
+		skipped := 0
+		for _, t := range targets {
+			if ck.Has(t) {
+				skipped++
+				continue
+			}
+			filtered = append(filtered, t)
+		}
+		if skipped > 0 {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE][RESUME] skipped %d completed target(s)\n", skipped)
+		}
+		targets = filtered
+	}
 	if len(targets) == 0 {
 		fmt.Fprintln(os.Stderr, "[XGR-CVE] no targets specified (-u or -l)")
 		os.Exit(2)
@@ -148,6 +187,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "[XGR-CVE] load templates error: %v\n", err)
 		os.Exit(1)
 	}
+	tpls = loader.FilterTemplates(tpls, strings.Split(*tagsFlag, ","), strings.Split(*excludeTagsFlag, ","), *minSeverity)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -160,6 +200,17 @@ func main() {
 		os.Exit(1)
 	}
 	runner := engine.NewRunner(*timeout, *concurrency, policy, limiter, *retries)
+	if strings.TrimSpace(*proxyURL) != "" {
+		pu, err := url.Parse(strings.TrimSpace(*proxyURL))
+		if err != nil || pu.Host == "" {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] invalid -proxy URL %q\n", *proxyURL)
+			os.Exit(1)
+		}
+		runner.Client.Transport = &http.Transport{
+			Proxy:               http.ProxyURL(pu),
+			TLSHandshakeTimeout: *timeout,
+		}
+	}
 	runner.Session = sessStore
 	runner.ChallengeCooldown = *challengeCooldown
 	if *maxBodyBytes > 0 {
@@ -169,6 +220,11 @@ func main() {
 		runner.Pacing.MaxJitter = *jitterMax
 	}
 	findings := runner.Scan(ctx, targets, tpls)
+	if ck != nil {
+		for _, t := range targets {
+			_ = ck.MarkDone(t)
+		}
+	}
 	challenges := runner.DrainChallenges()
 	if len(challenges) > 0 {
 		fmt.Fprintf(os.Stderr, "[XGR-CVE][WARN] detected %d edge challenge response(s) (INCONCLUSIVE_CHALLENGED)\n", len(challenges))
@@ -285,6 +341,12 @@ func main() {
 		}
 		if raw, err := json.MarshalIndent(payload, "", "  "); err == nil {
 			_ = os.WriteFile(chalPath, append(raw, '\n'), 0o644)
+		}
+	}
+	if *outJSONL != "" {
+		if err := report.WriteJSONL(*outJSONL, records); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] write jsonl error: %v\n", err)
+			os.Exit(1)
 		}
 	}
 	if *outMD != "" {
@@ -407,4 +469,20 @@ func applyV6EdgeAndOAST(items []oast.FindingMeta, status int, headers map[string
 		return items, edge
 	}
 	return oast.ApplyCorrelation(items, *vr, escalate), edge
+}
+
+func readReaderLines(r io.Reader) ([]string, error) {
+	raw, err := io.ReadAll(io.LimitReader(r, 16<<20))
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		s := strings.TrimSpace(line)
+		if s == "" || strings.HasPrefix(s, "#") {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out, nil
 }
