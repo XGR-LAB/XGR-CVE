@@ -151,11 +151,7 @@ func main() {
 	defer stop()
 
 	limiter := ratelimit.NewController(*ratePerSec, *maxBackoff)
-	defaultHdrs := map[string]string{}
-	if strings.Contains(*authHeader, ":") {
-		parts := strings.SplitN(*authHeader, ":", 2)
-		defaultHdrs[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
-	}
+	defaultHdrs := session.ParseHeaderList(*authHeader)
 	sessStore, err := session.NewStore(*cookieJar, defaultHdrs)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[XGR-CVE] session store error: %v\n", err)
