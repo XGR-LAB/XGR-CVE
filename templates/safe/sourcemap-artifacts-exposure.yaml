@@ -1,0 +1,19 @@
+id: XGR-BUILD-001
+cve: N/A
+name: Frontend Source Map Exposure
+severity: low
+mode: safe_check
+remediation:
+  summary: 'Disable production source maps or restrict access to build artifacts.'
+requests:
+  - method: GET
+    path: /main.js.map
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["mappings"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

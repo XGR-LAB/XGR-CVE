@@ -1,0 +1,11 @@
+id: XGR-EX-001
+name: Sample Reachability Check
+severity: info
+mode: safe_check
+description: Safe sample template to verify loader and matcher pipeline.
+requests:
+  - method: GET
+    path: /
+    matchers:
+      - type: status
+        values: ["200", "301", "302"]

@@ -1,0 +1,12 @@
+id: XGR-TECH-SSH-001
+cve: N/A
+name: SSH Service Banner Probe
+severity: info
+mode: version_only
+requests:
+  - protocol: tcp
+    port: 22
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ["SSH-"]

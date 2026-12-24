@@ -1,0 +1,16 @@
+id: XGR-MISCONFIG-001
+cve: N/A
+name: CORS Origin Reflection Baseline Check
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Validate Origin headers against an explicit allowlist and avoid reflecting arbitrary origins with credentials.'
+requests:
+  - method: GET
+    path: /
+    headers:
+      Origin: https://evil.example
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ["access-control-allow-origin: https://evil.example", "access-control-allow-credentials: true"]

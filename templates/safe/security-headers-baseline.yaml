@@ -1,0 +1,12 @@
+id: XGR-WEB-HDR-001
+cve: N/A
+name: Baseline XSS and Framing Header Check
+severity: info
+mode: safe_check
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ['Content-Security-Policy', 'X-Frame-Options']

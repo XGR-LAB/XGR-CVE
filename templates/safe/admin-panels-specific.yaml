@@ -1,0 +1,32 @@
+id: XGR-ADMIN-002
+cve: N/A
+name: Database Admin and CI Panel Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Restrict phpMyAdmin, Adminer, and Jenkins endpoints behind VPN, SSO, or IP allowlists.'
+requests:
+  - method: GET
+    path: /phpmyadmin/
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["phpMyAdmin"]
+  - method: GET
+    path: /adminer.php
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["Adminer"]
+  - method: GET
+    path: /login
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["Jenkins"]

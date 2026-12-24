@@ -1,0 +1,17 @@
+id: XGR-COOKIE-001
+cve: N/A
+name: Session Cookie Flags Baseline Check
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Ensure Set-Cookie responses enforce HttpOnly, Secure, and SameSite attributes.'
+requests:
+  - method: GET
+    path: /
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ["set-cookie:"]
+      - type: word
+        negative: true
+        values: ["httponly", "secure", "samesite"]

@@ -1,0 +1,12 @@
+id: XGR-SAFE-CSRF-001
+cve: N/A
+name: Passive CSRF Protection Signal Check
+severity: info
+mode: safe_check
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ['csrf-token', 'X-CSRF-TOKEN', 'SameSite=']

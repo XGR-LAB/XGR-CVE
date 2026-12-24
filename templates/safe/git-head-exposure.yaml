@@ -1,0 +1,17 @@
+id: XGR-EXP-001
+cve: N/A
+name: Exposed Git HEAD Metadata Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /.git/HEAD
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["ref: refs/heads/"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

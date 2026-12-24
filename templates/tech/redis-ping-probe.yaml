@@ -1,0 +1,16 @@
+id: XGR-TECH-REDIS-001
+cve: N/A
+name: Redis Unauthenticated PING Banner Probe
+severity: high
+mode: version_only
+requests:
+  - protocol: tcp
+    port: 6379
+    body: "PING\r\n"
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ["+PONG", "-NOAUTH", "redis_version"]
+      - type: word
+        negative: true
+        values: ["ERR "]

@@ -1,0 +1,17 @@
+id: XGR-TECH-NGINX-001
+cve: N/A
+name: Nginx Server Header Fingerprint
+severity: info
+mode: version_only
+requests:
+  - method: GET
+    path: /
+    extractors:
+      - name: server_hdr
+        part: header
+        regex: '(?i)^server:\s*(.+)$'
+        group: 1
+    matchers_condition: and
+    matchers:
+      - type: regex
+        values: ['(?i)nginx|openresty']

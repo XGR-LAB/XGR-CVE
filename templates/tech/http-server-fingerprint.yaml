@@ -1,0 +1,16 @@
+id: XGR-TECH-001
+name: HTTP Server Header Fingerprint
+severity: info
+mode: version_only
+description: Detects basic Server header value safely.
+requests:
+  - method: HEAD
+    path: /
+    extractors:
+      - name: server_banner
+        part: header
+        regex: "(?i)Server:\\s*([^\r\n]+)"
+        group: 1
+    matchers:
+      - type: status
+        values: ["200", "301", "302", "403", "405"]

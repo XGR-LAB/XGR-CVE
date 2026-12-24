@@ -1,0 +1,14 @@
+id: XGR-NGINX-001
+cve: N/A
+name: Nginx stub_status Exposure Check
+severity: low
+mode: safe_check
+requests:
+  - method: GET
+    path: /nginx_status
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["Active connections:", "server accepts handled requests"]

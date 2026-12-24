@@ -1,0 +1,16 @@
+id: XGR-SAFE-XSS-001
+cve: N/A
+name: Passive XSS Mitigation Header Signal
+severity: info
+confidence: low
+mode: safe_check
+requests:
+  - method: GET
+    path: /?xgr_probe=1
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ['xgr_probe=1']
+      - type: word
+        negative: true
+        values: ['Content-Security-Policy']

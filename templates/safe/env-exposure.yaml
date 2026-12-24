@@ -1,0 +1,17 @@
+id: XGR-EXP-002
+cve: N/A
+name: Exposed Dotenv Configuration Check
+severity: high
+mode: safe_check
+requests:
+  - method: GET
+    path: /.env
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: regex
+        values: ["(?m)^(APP_KEY|DB_PASSWORD|APP_ENV|AWS_SECRET_ACCESS_KEY)="]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

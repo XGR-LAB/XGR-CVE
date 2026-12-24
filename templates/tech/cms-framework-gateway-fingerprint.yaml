@@ -1,0 +1,14 @@
+id: XGR-TECH-003
+cve: N/A
+name: CMS, Frontend Framework, and API Gateway Fingerprint
+severity: info
+mode: safe_check
+remediation:
+  summary: 'Avoid exposing framework versions or internal gateway signatures in public responses.'
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ["wp-includes", "joomla", "drupal", "__next_data__", "__nuxt__", "vite", "kong", "traefik", "caddy"]

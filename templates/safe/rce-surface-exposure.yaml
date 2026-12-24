@@ -1,0 +1,14 @@
+id: XGR-SAFE-RCE-SURF-001
+cve: N/A
+name: Passive High-Risk Surface Exposure Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /actuator/env
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ['200']
+      - type: word
+        values: ['activeProfiles', 'propertySources']

@@ -1,0 +1,14 @@
+id: XGR-SEC-001
+name: Basic Security Headers Presence
+severity: low
+mode: safe_check
+description: Checks response headers on root path for baseline hardening visibility.
+requests:
+  - method: GET
+    path: /
+    matchers:
+      - type: status
+        values: ["200", "301", "302"]
+      - type: word
+        part: header
+        values: ["content-type", "strict-transport-security", "x-frame-options"]

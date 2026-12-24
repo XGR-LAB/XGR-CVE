@@ -1,0 +1,15 @@
+[
+  {
+    "timestamp": "2026-12-22T09:48:44Z",
+    "template_id": "XGR-TECH-001",
+    "severity": "info",
+    "target": "https://xgr-lab.id",
+    "url": "https://xgr-lab.id/",
+    "status_code": 200,
+    "evidence": "step=1 | matched (and) 1 rule condition(s)",
+    "extracted": {
+      "server_banner": "LiteSpeed"
+    },
+    "evidence_hash": "f5e50030557f765d7b93828b4b3db2535a08644a7a0a144b59cf8d4c577adde4"
+  }
+]

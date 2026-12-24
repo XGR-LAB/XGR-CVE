@@ -1,0 +1,21 @@
+id: XGR-METRICS-001
+cve: N/A
+name: Prometheus Metrics Endpoint Exposure
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Bind metrics listeners to internal interfaces or require authentication at the reverse proxy.'
+requests:
+  - method: GET
+    path: /metrics
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ['# HELP']
+      - type: word
+        values: ['# TYPE']
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

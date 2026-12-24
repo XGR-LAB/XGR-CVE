@@ -1,0 +1,19 @@
+id: XGR-LARAVEL-001
+cve: N/A
+name: Laravel Ignition / Debug Mode Exposure Check
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Disable Laravel debug mode (APP_DEBUG=false) and restrict Ignition endpoints in production.'
+requests:
+  - method: GET
+    path: /_ignition/health-check
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["can_execute_commands"]
+      - type: word
+        negative: true
+        values: ["One moment, please", "location.reload", "default-src 'none'"]

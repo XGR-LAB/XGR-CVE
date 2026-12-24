@@ -1,0 +1,17 @@
+id: XGR-LARAVEL-002
+cve: N/A
+name: Laravel Telescope Dashboard Exposure Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /telescope
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["telescope-app", "Telescope"]
+      - type: word
+        negative: true
+        values: ["<form", "name=\"password\""]

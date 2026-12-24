@@ -1,0 +1,16 @@
+id: XGR-TNS-001
+cve: CVE-2026-127507
+name: Oracle TNS Listener Read-Only Probe
+severity: high
+mode: version_only
+description: Read-only TNS probe on port 1521 to detect Oracle listener responses for CPU patch triage.
+requests:
+  - protocol: tns-probe
+    port: 1521
+    matchers_condition: and
+    matchers:
+      - type: regex
+        values: [".+"]
+      - type: word
+        negative: true
+        values: ["ERR-"]

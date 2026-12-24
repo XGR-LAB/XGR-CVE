@@ -1,0 +1,12 @@
+id: XGR-CI-001
+cve: N/A
+name: CodeIgniter Verbose Error Exposure Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /index.php/xgr-nonexistent-route-check
+    matchers_condition: and
+    matchers:
+      - type: word
+        values: ['CodeIgniter', 'ErrorException', 'system/core/CodeIgniter.php']

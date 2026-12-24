@@ -1,0 +1,21 @@
+id: XGR-ACTUATOR-001
+cve: N/A
+name: Spring Boot Actuator Endpoint Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Disable sensitive actuator endpoints externally and enforce role-based access controls.'
+requests:
+  - method: GET
+    path: /actuator/env
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ['activeProfiles']
+      - type: word
+        values: ['propertySources']
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

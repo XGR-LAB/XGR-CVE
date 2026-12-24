@@ -1,0 +1,39 @@
+id: XGR-BACKUP-002
+cve: N/A
+name: Backup Archive and Composer Lock Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Remove backup archives and dependency lockfiles from web roots and enforce server-level access controls.'
+requests:
+  - method: GET
+    path: /db.sql
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["SQL"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /backup.zip
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /composer.lock
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["packages"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

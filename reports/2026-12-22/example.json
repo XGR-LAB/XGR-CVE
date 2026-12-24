@@ -1,0 +1,51 @@
+[
+  {
+    "timestamp": "2026-12-22T06:38:11Z",
+    "template_id": "XGR-EX-001",
+    "severity": "info",
+    "target": "https://example.com",
+    "url": "https://example.com/",
+    "status_code": 200,
+    "evidence": "step=1 | matched 1 rule condition(s)",
+    "evidence_hash": "c8bf7dd20c17d5430a3011cbb97a67cd94a6f8179be0972309a718249124e3ba"
+  },
+  {
+    "timestamp": "2026-12-22T06:38:11Z",
+    "template_id": "XGR-TECH-001",
+    "severity": "info",
+    "target": "https://example.com",
+    "url": "https://example.com/",
+    "status_code": 200,
+    "evidence": "step=1 | matched 1 rule condition(s)",
+    "extracted": {
+      "server_banner": "cloudflare"
+    },
+    "evidence_hash": "38c1f26fcc5045d4d3221aebffcee6c5471b25ef168e9533d79e5a8ec948b3da"
+  },
+  {
+    "timestamp": "2026-12-22T06:38:11Z",
+    "template_id": "XGR-EX-002",
+    "severity": "info",
+    "target": "https://example.com",
+    "url": "https://example.com/",
+    "status_code": 200,
+    "evidence": "step=1 | matched 1 rule condition(s)",
+    "extracted": {
+      "server_hdr": "cloudflare"
+    },
+    "evidence_hash": "e8da6fcee891c9318657d9d8cdfd2d55909a67efbb0508c6d9e1b34764403c9b"
+  },
+  {
+    "timestamp": "2026-12-22T06:38:11Z",
+    "template_id": "XGR-EX-002",
+    "severity": "info",
+    "target": "https://example.com",
+    "url": "https://example.com/",
+    "status_code": 200,
+    "evidence": "step=2 | matched 1 rule condition(s)",
+    "extracted": {
+      "server_hdr": "cloudflare"
+    },
+    "evidence_hash": "ad6e71d3694d2241b2fbbc2a6178a41e509b412c457209bcba804450fa982894"
+  }
+]

@@ -1,0 +1,19 @@
+id: XGR-LARAVEL-004
+cve: N/A
+name: Laravel Horizon Dashboard Exposure Check
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Protect Laravel Horizon dashboard routes behind authentication and authorization gates.'
+requests:
+  - method: GET
+    path: /horizon
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["laravel-horizon", "Horizon Dashboard"]
+      - type: word
+        negative: true
+        values: ["One moment, please", "location.reload", "default-src 'none'"]

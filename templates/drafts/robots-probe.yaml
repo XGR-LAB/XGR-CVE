@@ -1,0 +1,11 @@
+id: XGR-DRAFT-001
+name: Robots TXT Draft Check
+severity: info
+mode: safe_check
+description: Draft check for /robots.txt prior to promotion to templates/safe.
+requests:
+  - method: GET
+    path: /robots.txt
+    matchers:
+      - type: status
+        values: ["200", "404"]

@@ -1,0 +1,16 @@
+id: XGR-CVE-PASSIVE-001
+cve: N/A
+name: Passive Reverse Proxy Version and Routing Signal
+severity: low
+mode: safe_check
+remediation:
+  summary: 'Verify reverse proxy versions against known path-normalization advisories and suppress server version banners.'
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ["envoy", "traefik", "haproxy", "nginx/", "apache/"]
+      - type: word
+        values: ["x-envoy-upstream-service-time", "via:"]

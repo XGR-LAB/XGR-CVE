@@ -1,0 +1,41 @@
+id: XGR-API-002
+cve: N/A
+name: OpenAPI and Swagger Specification Exposure
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Restrict API documentation and schema endpoints to authenticated or internal networks.'
+requests:
+  - method: GET
+    path: /openapi.json
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["openapi"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /swagger.json
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["swagger"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /v3/api-docs
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["openapi"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

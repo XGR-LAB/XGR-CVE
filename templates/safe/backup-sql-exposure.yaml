@@ -1,0 +1,19 @@
+id: XGR-BACKUP-001
+cve: N/A
+name: Backup Archive / SQL Dump Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Remove backup archives from public web directories and store backups in isolated object storage.'
+requests:
+  - method: GET
+    path: /backup.sql
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ['-- MySQL dump']
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

@@ -1,0 +1,24 @@
+id: XGR-FRAMEWORK-DEBUG-001
+cve: N/A
+name: Symfony Profiler and Django Debug Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Disable debug mode, stack trace pages, and profiler routes in production environments.'
+requests:
+  - method: GET
+    path: /_profiler/empty/search/results
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["Symfony Profiler"]
+  - method: GET
+    path: /__debug__/
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["Django", "Traceback"]

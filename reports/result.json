@@ -1,0 +1,12 @@
+[
+  {
+    "timestamp": "2026-12-22T06:20:42Z",
+    "template_id": "XGR-EX-001",
+    "severity": "info",
+    "target": "https://example.com",
+    "url": "https://example.com/",
+    "status_code": 200,
+    "evidence": "matched 1 rule condition(s)",
+    "evidence_hash": "cbabd05e3e92d823eb012e23cc6a1a78a2943ac4e3a093783feac1fb9159e15a"
+  }
+]

@@ -1,0 +1,19 @@
+id: XGR-DIRLIST-001
+cve: N/A
+name: Directory Listing Exposure
+severity: low
+mode: safe_check
+remediation:
+  summary: 'Disable autoindex/directory browsing in the web server configuration.'
+requests:
+  - method: GET
+    path: /uploads/
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ['Index of /']
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

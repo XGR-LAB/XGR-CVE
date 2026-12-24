@@ -1,0 +1,53 @@
+id: XGR-BACKUP-003
+cve: N/A
+name: Tar Archive and Backup Suffix Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Remove archive dumps and backup suffix copies (.tar.gz, .bak, .old) from public web roots.'
+requests:
+  - method: GET
+    path: /site.tar.gz
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /backup.tar.gz
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /config.php.bak
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /index.php.old
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /.env.bak
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

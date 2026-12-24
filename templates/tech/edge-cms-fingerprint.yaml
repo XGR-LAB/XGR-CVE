@@ -1,0 +1,14 @@
+id: XGR-TECH-002
+cve: N/A
+name: Edge WAF, CDN, and CMS Header Fingerprint
+severity: info
+mode: safe_check
+remediation:
+  summary: 'Keep edge and framework headers minimal where operational debugging is not required.'
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ["cf-ray", "cf-cache-status", "x-cdn", "x-powered-by", "wp-content", "x-generator"]

@@ -1,0 +1,41 @@
+id: XGR-CICD-001
+cve: N/A
+name: Container and Dependency Manifest Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Block public access to container manifests and dependency lockfiles in web server rules.'
+requests:
+  - method: GET
+    path: /docker-compose.yml
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["services:"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /composer.json
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["require"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /package.json
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["dependencies"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

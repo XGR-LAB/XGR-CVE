@@ -1,0 +1,14 @@
+id: XGR-PHP-001
+cve: N/A
+name: Exposed phpinfo Page Check
+severity: low
+mode: safe_check
+requests:
+  - method: GET
+    path: /phpinfo.php
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["PHP Version", "phpinfo()"]

@@ -1,0 +1,23 @@
+id: XGR-EX-002
+name: Chained Server Header Extractor Sample
+severity: info
+mode: safe_check
+description: Extracts Server header in step 1 and reuses it in a follow-up GET check.
+requests:
+  - method: GET
+    path: /
+    extractors:
+      - name: server_hdr
+        part: header
+        regex: "(?i)Server:\\s*([^\r\n]+)"
+        group: 1
+    matchers:
+      - type: status
+        values: ["200", "301", "302"]
+  - method: GET
+    path: /
+    headers:
+      X-Observed-Server: "{{server_hdr}}"
+    matchers:
+      - type: status
+        values: ["200", "301", "302"]

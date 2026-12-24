@@ -1,0 +1,17 @@
+id: XGR-PHP-002
+cve: N/A
+name: Exposed Composer Vendor Directory Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /vendor/autoload.php
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["ComposerAutoloaderInit", "vendor/composer"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

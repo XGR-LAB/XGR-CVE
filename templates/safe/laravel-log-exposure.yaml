@@ -1,0 +1,22 @@
+id: XGR-LARAVEL-003
+cve: N/A
+name: Exposed Laravel Log File Check
+severity: high
+confidence: high
+mode: safe_check
+requests:
+  - method: GET
+    path: /storage/logs/laravel.log
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: regex
+        values:
+          - '(?m)^\[\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:?\d{2}|Z)?\]\s+(?:local|production|staging|testing)\.(?:ERROR|CRITICAL|ALERT|EMERGENCY|WARNING):'
+      - type: word
+        negative: true
+        values:
+          - "<html"
+          - "<!doctype"
+          - "<script"

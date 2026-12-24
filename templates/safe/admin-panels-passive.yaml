@@ -1,0 +1,16 @@
+id: XGR-ADMIN-001
+cve: N/A
+name: Exposed Admin and Telemetry Panel Signatures
+severity: medium
+mode: safe_check
+remediation:
+  summary: 'Restrict admin consoles and telemetry APIs behind VPN, mTLS, or IP allowlists.'
+requests:
+  - method: GET
+    path: /api/health
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["grafana"]

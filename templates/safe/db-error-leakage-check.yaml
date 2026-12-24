@@ -1,0 +1,12 @@
+id: XGR-SAFE-DBERR-001
+cve: N/A
+name: Passive Database Error Leakage Check
+severity: low
+mode: safe_check
+requests:
+  - method: GET
+    path: /
+    matchers_condition: or
+    matchers:
+      - type: word
+        values: ['SQLSTATE[', 'You have an error in your SQL syntax', 'PDOException']

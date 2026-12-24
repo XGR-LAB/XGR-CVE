@@ -1,0 +1,41 @@
+id: XGR-CICD-002
+cve: N/A
+name: GitHub Workflows and Dockerfile Exposure
+severity: high
+mode: safe_check
+remediation:
+  summary: 'Block direct access to CI/CD workflow definitions and container build files.'
+requests:
+  - method: GET
+    path: /.github/workflows/ci.yml
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["jobs:"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /.github/workflows/deploy.yml
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["jobs:"]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]
+  - method: GET
+    path: /Dockerfile
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["FROM "]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

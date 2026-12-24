@@ -1,0 +1,16 @@
+id: XGR-CMS-001
+cve: N/A
+name: WordPress XML-RPC Endpoint Exposure
+severity: low
+mode: safe_check
+remediation:
+  summary: 'Disable xmlrpc.php if unused or restrict access at the web server or WAF layer.'
+requests:
+  - method: GET
+    path: /xmlrpc.php
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["XML-RPC server accepts POST requests only"]

@@ -1,0 +1,17 @@
+id: XGR-EXP-003
+cve: N/A
+name: Spring Actuator Endpoint Exposure Check
+severity: medium
+mode: safe_check
+requests:
+  - method: GET
+    path: /actuator/health
+    matchers_condition: and
+    matchers:
+      - type: status
+        values: ["200"]
+      - type: word
+        values: ["\"status\""]
+      - type: word
+        negative: true
+        values: ["<html", "<!DOCTYPE html"]

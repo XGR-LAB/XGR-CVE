@@ -1,0 +1,344 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"github.com/XGR-LAB/xgr-cve/internal/oast"
+	"io"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"encoding/json"
+	"github.com/XGR-LAB/xgr-cve/internal/diff"
+	"github.com/XGR-LAB/xgr-cve/internal/engine"
+	"github.com/XGR-LAB/xgr-cve/internal/guard"
+	"github.com/XGR-LAB/xgr-cve/internal/loader"
+	"github.com/XGR-LAB/xgr-cve/internal/ratelimit"
+	"github.com/XGR-LAB/xgr-cve/internal/report"
+	"github.com/XGR-LAB/xgr-cve/internal/session"
+	"path/filepath"
+)
+
+func main() {
+	targetURL := flag.String("u", "", "single target URL")
+	targetList := flag.String("l", "", "file containing target URLs (one per line)")
+	templatesDir := flag.String("t", "templates", "templates directory")
+	lintOnly := flag.Bool("lint", false, "validate templates and exit")
+
+	allowCSV := flag.String("allow", "", "comma-separated allowlisted hosts/wildcards (e.g. example.com,*.lab.local)")
+	allowFile := flag.String("allow-file", "", "file containing allowlisted hosts/wildcards")
+	safeOnly := flag.Bool("safe-only", true, "restrict to safe_check/version_only and GET/HEAD/OPTIONS")
+	allowActive := flag.Bool("allow-active", false, "allow active_check templates")
+
+	concurrency := flag.Int("c", 5, "worker concurrency")
+	ratePerSec := flag.Float64("rate", 5, "requests per second per host")
+	maxBackoff := flag.Duration("max-backoff", 30*time.Second, "max rate-limit backoff duration")
+	jitterMax := flag.Duration("jitter-max", 0, "max random jitter added per request")
+	cookieJar := flag.Bool("cookie-jar", false, "enable per-scan session cookie jar")
+	authHeader := flag.String("auth-header", "", "optional default auth header (format: Key: Value)")
+	retries := flag.Int("retries", 1, "retries on transient error/429/503")
+	timeout := flag.Duration("timeout", 10*time.Second, "request timeout")
+
+	diffBaseURL := flag.String("diff-base", "", "baseline URL for noise-normalized diff")
+	diffProbeURL := flag.String("diff-probe", "", "probe URL for noise-normalized diff")
+
+	outJSON := flag.String("o-json", "", "write JSON report path")
+	outSARIF := flag.String("o-sarif", "", "write SARIF 2.1.0 report")
+	outMD := flag.String("o-md", "", "write Markdown report path")
+	maxBodyBytes := flag.Int64("max-body-bytes", 1<<20, "maximum HTTP response body bytes to read")
+	suppressFile := flag.String("suppress-file", "", "JSON file containing evidence_hash false-positive suppressions")
+	oastProvider := flag.String("oast-provider", "", "OAST callback provider: noop|webhook")
+	oastBaseURL := flag.String("oast-base-url", "", "base URL or domain for self-hosted OAST callbacks")
+	oastPollURL := flag.String("oast-poll-url", "", "polling endpoint URL for webhook OAST provider")
+	oastTag := flag.String("oast-tag", "xgr-cve", "tag prefix for generated OAST correlation token")
+	oastPollTimeout := flag.Duration("oast-poll-timeout", 0, "optional webhook OAST verification timeout (e.g. 3s)")
+
+	flag.Parse()
+
+	if *lintOnly {
+		issues, err := loader.LintDir(*templatesDir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] lint error: %v\n", err)
+			os.Exit(1)
+		}
+		if len(issues) > 0 {
+			for _, it := range issues {
+				fmt.Fprintf(os.Stderr, "[XGR-CVE] LINT %s: %s\n", it.File, it.Message)
+			}
+			os.Exit(1)
+		}
+		fmt.Printf("[XGR-CVE] lint ok: %s\n", *templatesDir)
+		return
+	}
+
+	if *diffBaseURL != "" && *diffProbeURL != "" {
+		if handled, err := tryLocalJSONDiff(*diffBaseURL, *diffProbeURL, *outMD, *outJSON); handled {
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "[XGR-CVE] %v\n", err)
+				os.Exit(1)
+			}
+			return
+		}
+		baseStatus, baseBody, err := fetchSimple(context.Background(), *timeout, *diffBaseURL)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] diff base error: %v\n", err)
+			os.Exit(1)
+		}
+		probeStatus, probeBody, err := fetchSimple(context.Background(), *timeout, *diffProbeURL)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] diff probe error: %v\n", err)
+			os.Exit(1)
+		}
+		baseSnap := diff.MakeSnapshot("base", *diffBaseURL, baseStatus, baseBody)
+		probeSnap := diff.MakeSnapshot("probe", *diffProbeURL, probeStatus, probeBody)
+		res := diff.Compare(baseSnap, probeSnap)
+		fmt.Printf("[XGR-CVE] diff status_changed=%v body_changed=%v\n", res.StatusChanged, res.BodyChanged)
+		return
+	}
+
+	allowlist := guard.ParseAllowlistCSV(*allowCSV)
+	if *allowFile != "" {
+		lines, err := readLines(*allowFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] allow-file error: %v\n", err)
+			os.Exit(1)
+		}
+		allowlist = append(allowlist, guard.ParseAllowlistCSV(strings.Join(lines, ","))...)
+	}
+
+	policy := guard.Policy{
+		SafeOnly:    *safeOnly,
+		AllowActive: *allowActive,
+		Allowlist:   allowlist,
+	}
+
+	var targets []string
+	if strings.TrimSpace(*targetURL) != "" {
+		targets = append(targets, strings.TrimSpace(*targetURL))
+	}
+	if *targetList != "" {
+		lines, err := readLines(*targetList)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] target list error: %v\n", err)
+			os.Exit(1)
+		}
+		targets = append(targets, lines...)
+	}
+	if len(targets) == 0 {
+		fmt.Fprintln(os.Stderr, "[XGR-CVE] no targets specified (-u or -l)")
+		os.Exit(2)
+	}
+
+	for _, t := range targets {
+		if err := policy.CheckTarget(t); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] guard blocked target %s: %v\n", t, err)
+			os.Exit(1)
+		}
+	}
+
+	tpls, err := loader.LoadDir(*templatesDir)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[XGR-CVE] load templates error: %v\n", err)
+		os.Exit(1)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	limiter := ratelimit.NewController(*ratePerSec, *maxBackoff)
+	defaultHdrs := map[string]string{}
+	if strings.Contains(*authHeader, ":") {
+		parts := strings.SplitN(*authHeader, ":", 2)
+		defaultHdrs[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
+	}
+	sessStore, err := session.NewStore(*cookieJar, defaultHdrs)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[XGR-CVE] session store error: %v\n", err)
+		os.Exit(1)
+	}
+	runner := engine.NewRunner(*timeout, *concurrency, policy, limiter, *retries)
+	runner.Session = sessStore
+	if *maxBodyBytes > 0 {
+		runner.MaxBodyBytes = *maxBodyBytes
+	}
+	if *jitterMax > 0 {
+		runner.Pacing.MaxJitter = *jitterMax
+	}
+	findings := runner.Scan(ctx, targets, tpls)
+	challenges := runner.DrainChallenges()
+	if len(challenges) > 0 {
+		fmt.Fprintf(os.Stderr, "[XGR-CVE][WARN] detected %d edge challenge response(s) (INCONCLUSIVE_CHALLENGED)\n", len(challenges))
+	}
+
+	records := report.Normalize(findings)
+	if *oastProvider != "" {
+		var prov oast.Provider
+		switch *oastProvider {
+		case "webhook":
+			prov = &oast.WebhookProvider{BaseURL: *oastBaseURL, PollURL: *oastPollURL}
+		case "noop":
+			prov = &oast.NoopProvider{BaseDomain: *oastBaseURL}
+		default:
+			fmt.Fprintf(os.Stderr, "[XGR-CVE][WARN] unknown oast-provider %q (use noop|webhook)\n", *oastProvider)
+		}
+		if prov != nil {
+			if tok, err := prov.NewToken(*oastTag); err == nil {
+				fmt.Fprintf(os.Stderr, "[XGR-CVE][OAST] token=%s callback=%s\n", tok, prov.CallbackURL(tok))
+				if *oastProvider == "webhook" && *oastPollTimeout > 0 && *oastPollURL != "" {
+					pCtx, pCancel := context.WithTimeout(ctx, *oastPollTimeout)
+					vr := oast.PollWebhookToken(pCtx, &http.Client{Timeout: *oastPollTimeout}, *oastPollURL, tok)
+					pCancel()
+					fmt.Fprintf(os.Stderr, "[XGR-CVE][OAST] verify token=%s status=%s matches=%d\n", vr.Token, vr.Status, len(vr.Matches))
+				}
+			}
+		}
+	}
+	if *suppressFile != "" {
+		sl, err := report.LoadSuppressionList(*suppressFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE][WARN] failed to load suppress-file: %v\n", err)
+		} else {
+			var supCount int
+			records, supCount = report.ApplySuppressions(records, sl, time.Now().UTC())
+			if supCount > 0 {
+				fmt.Fprintf(os.Stderr, "[XGR-CVE][INFO] suppressed %d finding(s) by evidence_hash\n", supCount)
+			}
+		}
+	}
+	fmt.Printf("[XGR-CVE] targets=%d | loaded=%d templates | findings=%d\n", len(targets), len(tpls), len(records))
+	for _, r := range records {
+		shortHash := r.EvidenceHash
+		if len(shortHash) > 12 {
+			shortHash = shortHash[:12]
+		}
+		fmt.Printf("[%s] %s (%s) -> %s [%d] #%s\n", r.Severity, r.TemplateID, r.CVE, r.URL, r.StatusCode, shortHash)
+	}
+
+	if *outJSON != "" {
+		var chEntries []report.ChallengeEntry
+		for _, c := range challenges {
+			chEntries = append(chEntries, report.ChallengeEntry{
+				TemplateID: c.TemplateID,
+				Target:     c.Target,
+				URL:        c.URL,
+				StatusCode: c.StatusCode,
+				Kind:       c.Kind,
+				Reasons:    c.Reasons,
+				Timestamp:  c.Timestamp,
+			})
+		}
+		primaryTarget := ""
+		if len(targets) > 0 {
+			primaryTarget = targets[0]
+		}
+		b := report.BuildBundleReport(primaryTarget, records, chEntries, time.Now().UTC())
+		if err := report.WriteBundleJSON(*outJSON, b); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] write json error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+	if *outSARIF != "" {
+		if err := report.WriteSARIF(*outSARIF, records); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] write sarif error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+	if *outJSON != "" && len(challenges) > 0 {
+		chalPath := strings.TrimSuffix(*outJSON, ".json") + ".challenges.json"
+		payload := map[string]any{
+			"status":             "INCONCLUSIVE_CHALLENGED",
+			"challenged_targets": len(challenges),
+			"challenges":         challenges,
+		}
+		if raw, err := json.MarshalIndent(payload, "", "  "); err == nil {
+			_ = os.WriteFile(chalPath, append(raw, '\n'), 0o644)
+		}
+	}
+	if *outMD != "" {
+		if err := report.WriteMarkdown(*outMD, records); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] write md error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+}
+
+func fetchSimple(ctx context.Context, timeout time.Duration, rawURL string) (int, string, error) {
+	client := &http.Client{Timeout: timeout}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return 0, "", err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, "", err
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return 0, "", err
+	}
+	return resp.StatusCode, string(b), nil
+}
+
+func readLines(path string) ([]string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		s := strings.TrimSpace(line)
+		if s == "" || strings.HasPrefix(s, "#") {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
+
+func isLocalJSONFile(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.HasPrefix(strings.ToLower(v), "http://") || strings.HasPrefix(strings.ToLower(v), "https://") {
+		return false
+	}
+	info, err := os.Stat(v)
+	return err == nil && !info.IsDir()
+}
+
+func tryLocalJSONDiff(base, probe, outMD, outJSON string) (bool, error) {
+	if !isLocalJSONFile(base) || !isLocalJSONFile(probe) {
+		return false, nil
+	}
+	res, err := diff.CompareLocalJSON(base, probe)
+	if err != nil {
+		return true, err
+	}
+	md := diff.FormatLocalDiffMarkdown(res, base, probe)
+	if strings.TrimSpace(outMD) != "" {
+		if err := os.MkdirAll(filepath.Dir(outMD), 0o755); err != nil {
+			return true, err
+		}
+		if err := os.WriteFile(outMD, []byte(md), 0o644); err != nil {
+			return true, err
+		}
+	}
+	if strings.TrimSpace(outJSON) != "" {
+		if err := os.MkdirAll(filepath.Dir(outJSON), 0o755); err != nil {
+			return true, err
+		}
+		raw, err := json.MarshalIndent(res, "", "  ")
+		if err != nil {
+			return true, err
+		}
+		if err := os.WriteFile(outJSON, append(raw, '\n'), 0o644); err != nil {
+			return true, err
+		}
+	}
+	fmt.Print(md)
+	return true, nil
+}
