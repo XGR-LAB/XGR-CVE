@@ -1,0 +1,38 @@
+id: XGR-CHAIN-CICD-001
+name: Git HEAD to Config Exposure Chain
+severity: high
+mode: safe_check
+tags:
+  - git
+  - cicd
+  - exposure
+  - chain
+description: Verifies /.git/HEAD before chaining a follow-up check against /.git/config.
+requests:
+  - method: GET
+    path: /.git/HEAD
+    extractors:
+      - name: git_ref
+        part: body
+        regex: "ref:\\s*refs/([^\\r\\n]+)"
+        group: 1
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "^ref: refs/(heads|remotes)/"
+  - method: GET
+    path: /.git/config
+    headers:
+      X-Observed-Ref: "{{git_ref}}"
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "\\[core\\]"

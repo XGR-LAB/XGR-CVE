@@ -1,0 +1,27 @@
+id: XGR-NUC-GRAFANA-LOKI-API-EXPOSURE
+name: Grafana Loki - Unauthenticated API Access
+severity: medium
+mode: safe_check
+tags:
+- exposure
+- grafana
+- loki
+- misconfig
+- nuclei-import
+- safe
+- unauth
+description: 'Grafana Loki API is accessible without authentication, allowing unauthorized
+  access to log streams.
+
+  '
+requests:
+- method: GET
+  path: /loki/api/v1/labels
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - '"status":"success"'
+  - type: status
+    values:
+    - '200'

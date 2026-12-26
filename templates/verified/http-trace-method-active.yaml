@@ -1,0 +1,21 @@
+id: XGR-ACT-HTTP-001
+name: Active HTTP TRACE Method Verification
+severity: low
+mode: active_check
+tags:
+  - http
+  - methods
+  - active
+  - authorized
+description: Sends an explicit TRACE request on authorized targets to verify whether cross-site tracing is enabled.
+requests:
+  - method: TRACE
+    path: /
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "TRACE /"

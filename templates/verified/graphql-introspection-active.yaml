@@ -1,0 +1,24 @@
+id: XGR-ACT-GQL-001
+name: Active GraphQL Introspection Probe
+severity: medium
+mode: active_check
+tags:
+  - graphql
+  - api
+  - active
+  - authorized
+description: Sends a read-only GraphQL introspection query via POST to check schema exposure on authorized endpoints.
+requests:
+  - method: POST
+    path: /graphql
+    headers:
+      Content-Type: "application/json"
+    body: "{\"query\":\"{__schema{queryType{name}}}\"}"
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "__schema|queryType"

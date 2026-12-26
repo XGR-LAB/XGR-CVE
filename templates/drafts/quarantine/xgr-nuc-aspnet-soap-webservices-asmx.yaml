@@ -1,0 +1,26 @@
+id: XGR-NUC-ASPNET-SOAP-WEBSERVICES-ASMX
+name: SOAP-based ASP.NET web services ASMX - Detect
+severity: info
+mode: safe_check
+tags:
+- asmx
+- config
+- discovery
+- exposure
+- nuclei-import
+- safe
+- soap
+description: 'SOAP-based ASP.NET web services collection was detected.
+
+  '
+requests:
+- method: GET
+  path: /
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - \.asmx\?op=|\.asmx\?WSDL|\.asmx\?disco
+  - type: status
+    values:
+    - '200'

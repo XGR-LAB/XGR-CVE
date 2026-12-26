@@ -220,6 +220,7 @@ func RunWizard(r io.Reader, w io.Writer, version, tplDir string) (WizardConfig, 
 	fmt.Fprintf(w, "  %s[2]%s %sOpen Local Web Dashboard%s   %s(127.0.0.1:8080)%s\n", ansiGreen, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
 	fmt.Fprintf(w, "  %s[3]%s %sCheck Available Templates%s  %s(filter, inspect & lint)%s\n", ansiYellow, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
 	fmt.Fprintf(w, "  %s[4]%s %sHelp & Manual CLI Commands%s %s(cheatsheet)%s\n", ansiMagenta, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[5]%s %sImport & Auto-Review Nuclei%s %s(convert, review & lint)%s\n", ansiCyan, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
 	fmt.Fprintf(w, "  %s[0]%s %sExit%s\n\n", ansiGray, ansiReset, ansiRed, ansiReset)
 
 	actChoice := ask("Select action", "1")
@@ -234,6 +235,8 @@ func RunWizard(r io.Reader, w io.Writer, version, tplDir string) (WizardConfig, 
 		return WizardConfig{Action: "templates", TemplateDir: tplDir}, nil
 	case "4", "help":
 		return WizardConfig{Action: "help", TemplateDir: tplDir}, nil
+	case "5", "import":
+		return WizardConfig{Action: "import", TemplateDir: tplDir}, nil
 	}
 
 	fmt.Fprintf(w, "\n%s=== SCAN CONFIGURATION ===%s\n", ansiBold, ansiReset)

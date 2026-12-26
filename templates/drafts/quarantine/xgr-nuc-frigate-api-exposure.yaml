@@ -1,0 +1,25 @@
+id: XGR-NUC-FRIGATE-API-EXPOSURE
+name: Frigate NVR - API Exposure
+severity: medium
+mode: safe_check
+tags:
+- camera
+- config
+- exposure
+- frigate
+- iot
+- nuclei-import
+- nvr
+- safe
+- vuln
+description: 'Detected an exposed Frigate NVR API, potentially allowing unauthorized
+  access to camera feeds, internal network configuration, and MQTT credentials.
+
+  '
+requests:
+- method: GET
+  path: /api/config
+  matchers:
+  - type: status
+    values:
+    - '200'

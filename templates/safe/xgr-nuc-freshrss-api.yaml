@@ -1,0 +1,28 @@
+id: XGR-NUC-FRESHRSS-API
+name: FreshRSS Google Reader API Exposure
+severity: low
+mode: safe_check
+tags:
+- api
+- exposure
+- freshrss
+- google
+- nuclei-import
+- safe
+- vuln
+description: 'Detected an exposed FreshRSS instance with the Google Reader API enabled,
+  which could have allowed unauthorized access to RSS feeds and user-related data
+  via accessible API endpoints.
+
+  '
+requests:
+- method: GET
+  path: /api/
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - FreshRSS\ API\ endpoints|Google\ Reader\ compatible\ API
+  - type: status
+    values:
+    - '200'

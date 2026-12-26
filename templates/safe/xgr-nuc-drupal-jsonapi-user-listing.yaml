@@ -1,0 +1,22 @@
+id: XGR-NUC-DRUPAL-JSONAPI-USER-LISTING
+name: Drupal JSON:API Username Listing - Detect
+severity: medium
+mode: safe_check
+tags:
+- discovery
+- drupal
+- exposure
+- nuclei-import
+- safe
+description: Drupal JSON:API username listing was detected via the /user/user endpoint.
+requests:
+- method: GET
+  path: /jsonapi/user/user
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - \{"display_name":"([A-Sa-z0-9-_]+)"\}
+  - type: status
+    values:
+    - '200'

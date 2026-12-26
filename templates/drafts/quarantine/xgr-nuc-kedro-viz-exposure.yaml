@@ -1,0 +1,28 @@
+id: XGR-NUC-KEDRO-VIZ-EXPOSURE
+name: Kedro-Viz - Pipeline Source Code Exposure
+severity: medium
+mode: safe_check
+tags:
+- exposure
+- kedro
+- kedro-viz
+- nuclei-import
+- safe
+- unauth
+description: 'A publicly accessible Kedro-Viz API can disclose a Kedro pipeline graph
+  and Python source code for its task nodes without authentication.
+
+  '
+requests:
+- method: GET
+  path: /api/main
+  matchers:
+  - type: status
+    values:
+    - '200'
+- method: GET
+  path: /api/nodes/{{task_id}}
+  matchers:
+  - type: status
+    values:
+    - '200'

@@ -1,0 +1,27 @@
+id: XGR-NUC-MASTRA-API-EXPOSURE
+name: Mastra Server - Unauthenticated API Exposure
+severity: high
+mode: safe_check
+tags:
+- agent
+- ai
+- exposure
+- llm
+- mastra
+- misconfig
+- nuclei-import
+- safe
+- unauth
+description: 'Mastra server exposes its agent API without authentication. GET /api/agents
+  returns every registered agent with its system instructions, tools and model configuration,
+  and the same API lets clients run the agents. Mastra serves these routes without
+  authentication unless server.auth is configured.
+
+  '
+requests:
+- method: GET
+  path: /api/agents
+  matchers:
+  - type: status
+    values:
+    - '200'

@@ -1,0 +1,24 @@
+id: XGR-NUC-AMBASSADOR-API-DIAGNOSTICS-EXPOSURE
+name: Ambassador API Gateway Diagnostics - Exposure
+severity: medium
+mode: safe_check
+tags:
+- ambassador
+- api
+- exposure
+- gateway
+- misconfig
+- nuclei-import
+- safe
+- vuln
+description: 'Detected Ambassador API Gateway diagnostics portal, revealing service
+  mappings, API endpoints, routing configurations, and internal cluster information.
+
+  '
+requests:
+- method: GET
+  path: /ambassador/v0/diag/
+  matchers:
+  - type: status
+    values:
+    - '200'

@@ -1,0 +1,20 @@
+id: XGR-VER-SPRING-001
+name: Verified Spring Actuator Env Exposure
+severity: high
+mode: safe_check
+tags:
+  - spring
+  - actuator
+  - verified
+description: Checks for exposed Spring Boot Actuator environment metadata.
+requests:
+  - method: GET
+    path: /actuator/env
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "activeProfiles|propertySources"

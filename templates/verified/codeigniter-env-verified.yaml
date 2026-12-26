@@ -1,0 +1,20 @@
+id: XGR-VER-CI-001
+name: Verified CodeIgniter Config Exposure
+severity: medium
+mode: safe_check
+tags:
+  - codeigniter
+  - config
+  - verified
+description: Checks for exposed CodeIgniter config markers without active exploitation.
+requests:
+  - method: GET
+    path: /application/config/config.php
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "encryption_key|base_url"

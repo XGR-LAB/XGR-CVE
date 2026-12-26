@@ -1,0 +1,25 @@
+id: XGR-ACT-CORS-001
+name: Active CORS Preflight Policy Check
+severity: medium
+mode: active_check
+tags:
+  - cors
+  - headers
+  - active
+  - authorized
+description: Sends an OPTIONS preflight probe with a synthetic Origin header to verify permissive ACAO reflection.
+requests:
+  - method: OPTIONS
+    path: /api
+    headers:
+      Origin: "https://xgr-audit-check.example"
+      Access-Control-Request-Method: "GET"
+    matchers:
+      - type: status
+        values:
+          - "200"
+          - "204"
+      - type: regex
+        part: header
+        values:
+          - "Access-Control-Allow-Origin"

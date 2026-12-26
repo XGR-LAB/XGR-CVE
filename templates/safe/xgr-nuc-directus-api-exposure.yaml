@@ -1,0 +1,26 @@
+id: XGR-NUC-DIRECTUS-API-EXPOSURE
+name: Directus Server Info - Unauthenticated Fingerprint
+severity: info
+mode: safe_check
+tags:
+- directus
+- exposure
+- fingerprint
+- nuclei-import
+- safe
+- unauth
+description: 'Directus /server/info endpoint is exposed without authentication, leaking
+  project metadata and license configuration.
+
+  '
+requests:
+- method: GET
+  path: /server/info
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - '"display_powered_by"|"DIRECTUS"|"entitlements"'
+  - type: status
+    values:
+    - '200'

@@ -1,0 +1,26 @@
+id: XGR-NUC-COUCHBASE-BUCKETS-API
+name: Couchbase Buckets Unauthenticated REST API - Detect
+severity: medium
+mode: safe_check
+tags:
+- couchbase
+- discovery
+- exposure
+- nuclei-import
+- safe
+description: Couchbase Buckets REST API without authentication was detected.
+requests:
+- method: GET
+  path: /pools/default/buckets
+  matchers:
+  - type: status
+    values:
+    - '200'
+  - type: regex
+    part: body
+    values:
+    - '"couchbase":|"bucket":|"data":'
+  - type: regex
+    part: header
+    values:
+    - application/json

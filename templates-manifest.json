@@ -1,0 +1,273 @@
+{
+  "total": 67,
+  "templates": [
+    {
+      "category": "tech",
+      "file": "apache-server-header.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "cms-framework-gateway-fingerprint.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "edge-cms-fingerprint.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "http-server-fingerprint.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "nginx-server-header.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "oracle-tns-probe.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "redis-ping-probe.yaml"
+    },
+    {
+      "category": "tech",
+      "file": "ssh-banner-probe.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "actuator-health.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "admin-panels-passive.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "admin-panels-specific.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "api-schema-graphql-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "archive-backup-variants.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "archive-tar-bak-old-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "backup-sql-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "cicd-container-configs.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "cicd-workflows-dockerfile.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "codeigniter-debug-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "cookie-flags-baseline.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "cors-cookie-baseline.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "csrf-token-signal.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "db-error-leakage-check.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "directory-listing-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "env-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "example-header.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "git-head-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "graphql-introspection-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "laravel-debug-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "laravel-horizon-dashboard.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "laravel-log-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "laravel-telescope-horizon.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "manifest-cms-config-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "nginx-status-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "node-actuator-health.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "passive-proxy-version-signal.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "php-fpm-status-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "phpinfo-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "prometheus-metrics-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "rce-surface-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "security-headers-baseline.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "security-headers.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "sourcemap-artifacts-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "spring-actuator-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "swagger-openapi-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "symfony-django-debug-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "vendor-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "wp-xmlrpc-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-couchbase-buckets-api.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-directus-api-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-drupal-jsonapi-user-listing.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-freshrss-api.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-freshrss-fever-api.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-grafana-loki-api-exposure.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xgr-nuc-jeecg-boot-swagger.yaml"
+    },
+    {
+      "category": "safe",
+      "file": "xss-reflection-marker.yaml"
+    },
+    {
+      "category": "chains",
+      "file": "api-schema-chain.yaml"
+    },
+    {
+      "category": "chains",
+      "file": "auth-verb-tamper-chain.yaml"
+    },
+    {
+      "category": "chains",
+      "file": "cicd-git-exposure-chain.yaml"
+    },
+    {
+      "category": "chains",
+      "file": "example-chain.yaml"
+    },
+    {
+      "category": "chains",
+      "file": "laravel-env-debug-chain.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "codeigniter-env-verified.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "cors-preflight-active.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "exposed-git-config-verified.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "graphql-introspection-active.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "host-header-routing-active.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "http-trace-method-active.yaml"
+    },
+    {
+      "category": "verified",
+      "file": "spring-actuator-env-verified.yaml"
+    }
+  ]
+}

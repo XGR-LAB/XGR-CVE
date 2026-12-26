@@ -1,0 +1,28 @@
+id: XGR-NUC-FRESHRSS-FEVER-API
+name: FreshRSS Fever API - Exposure
+severity: low
+mode: safe_check
+tags:
+- api
+- exposure
+- fever
+- freshrss
+- nuclei-import
+- safe
+- vuln
+description: 'Detected an exposed FreshRSS instance with the Fever API enabled, which
+  could allow unauthorized access to RSS feed data and user-related information via
+  accessible Fever-compatible API endpoints.
+
+  '
+requests:
+- method: GET
+  path: /api/
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - FreshRSS\ API\ endpoints|Fever\ compatible\ API
+  - type: status
+    values:
+    - '200'

@@ -1,0 +1,25 @@
+id: XGR-NUC-LITELLM-API-KEY-DETECT
+name: LiteLLM API Key - Exposure
+severity: high
+mode: safe_check
+tags:
+- exposure
+- keys
+- litellm
+- llm
+- nuclei-import
+- safe
+- token
+description: 'Detects LiteLLM proxy master keys and virtual keys (sk-...) exposed
+  in HTTP responses (HTML, JavaScript bundles, JSON, exposed .env/config files), assigned
+  to LITELLM_API_KEY / LITELLM_MASTER_KEY (and the common misspelling LIGHTLLM_API_KEY),
+  or sent in LiteLLM-specific headers and config.
+
+  '
+requests:
+- method: GET
+  path: /
+  matchers:
+  - type: status
+    values:
+    - '200'

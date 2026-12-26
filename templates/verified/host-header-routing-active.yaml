@@ -1,0 +1,26 @@
+id: XGR-ACT-HOST-001
+name: Active Host & Forwarded Header Routing Check
+severity: medium
+mode: active_check
+tags:
+  - headers
+  - routing
+  - active
+  - authorized
+description: Probes X-Forwarded-Host and X-Original-URL on authorized targets to detect routing or cache-key discrepancies.
+requests:
+  - method: GET
+    path: /
+    headers:
+      X-Forwarded-Host: "xgr-audit.local"
+      X-Original-URL: "/admin"
+    matchers:
+      - type: status
+        values:
+          - "200"
+          - "301"
+          - "302"
+      - type: regex
+        part: header
+        values:
+          - "Location|X-Cache"

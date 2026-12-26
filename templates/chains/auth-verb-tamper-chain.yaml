@@ -1,0 +1,27 @@
+id: XGR-CHAIN-ACT-001
+name: Active Endpoint Verb & Auth Probe Chain
+severity: medium
+mode: active_check
+tags:
+  - auth
+  - api
+  - chain
+  - active
+description: Checks /admin baseline response first, then verifies whether HEAD/OPTIONS exposes unexpected status behavior.
+requests:
+  - method: GET
+    path: /admin
+    matchers:
+      - type: status
+        values:
+          - "401"
+          - "403"
+          - "200"
+  - method: OPTIONS
+    path: /admin
+    matchers:
+      - type: status
+        values:
+          - "200"
+          - "204"
+          - "405"

@@ -1,0 +1,24 @@
+id: XGR-CHAIN-API-001
+name: OpenAPI & GraphQL Surface Chain
+severity: medium
+mode: safe_check
+tags:
+  - api
+  - openapi
+  - graphql
+  - chain
+description: Probes common OpenAPI/Swagger specs and follows up with a GraphQL schema check.
+requests:
+  - method: GET
+    path: /openapi.json
+    matchers:
+      - type: status
+        values:
+          - "200"
+  - method: GET
+    path: /graphql
+    matchers:
+      - type: status
+        values:
+          - "200"
+          - "400"

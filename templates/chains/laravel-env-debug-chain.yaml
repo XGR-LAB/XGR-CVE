@@ -1,0 +1,28 @@
+id: XGR-CHAIN-LARAVEL-001
+name: Laravel Ignition & Env Exposure Chain
+severity: high
+mode: safe_check
+tags:
+  - laravel
+  - exposure
+  - chain
+description: Checks Ignition health signal first, then verifies whether .env exposes APP_KEY markers.
+requests:
+  - method: GET
+    path: /_ignition/health-check
+    matchers:
+      - type: status
+        values:
+          - "200"
+          - "403"
+          - "405"
+  - method: GET
+    path: /.env
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "APP_KEY="

@@ -1,0 +1,33 @@
+id: XGR-NUC-ASYNCAPI-INVENTORY
+name: AsyncAPI Spec Inventory
+severity: info
+mode: safe_check
+tags:
+- api
+- asyncapi
+- discovery
+- exposure
+- nuclei-import
+- safe
+description: 'Detected publicly accessible AsyncAPI specification files (YAML/JSON),
+  which might have exposed message channels, server endpoints, and security schemes.
+
+  '
+requests:
+- method: GET
+  path: /
+  matchers: &id001
+  - type: regex
+    part: body
+    values:
+    - (?i)\basyncapi\s*:\s*['"]?[0-9.]+
+    - (?i)"asyncapi"\s*:\s*"([0-9.]+)"
+  - type: status
+    values:
+    - '200'
+- method: GET
+  path: /asyncapi
+  matchers: *id001
+- method: GET
+  path: /asyncapi.yaml
+  matchers: *id001

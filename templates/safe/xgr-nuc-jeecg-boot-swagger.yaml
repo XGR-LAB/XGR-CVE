@@ -1,0 +1,21 @@
+id: XGR-NUC-JEECG-BOOT-SWAGGER
+name: Jeecg Boot Swagger Bootstrap UI - Detect
+severity: info
+mode: safe_check
+tags:
+- detect
+- discovery
+- exposure
+- jeecg
+- nuclei-import
+- safe
+- swagger
+description: Jeecg Swagger Bootstrap UI exposed.
+requests:
+- method: GET
+  path: /jeecg-boot/
+  matchers:
+  - type: regex
+    part: body
+    values:
+    - <title>Swagger\-Bootstrap\-UI</title>
