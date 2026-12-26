@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-26T05:04:42Z",
+  "repo": "XGR-LAB/xgr-cve",
+  "commit_sha": "a0710aabc779ee4b99c0468cc4d194ac66e34ab4",
+  "git_worktree": "clean",
+  "binary_path": "./xgr-cve",
+  "binary_sha256": "8b69864f75bc01680f40047b526b50a95b4cc31f9d29945d1a38886c55e50a30",
+  "redaction_policy": "secrets,tokens,cookies,auth-headers,pii-redacted"
+}

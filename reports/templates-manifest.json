@@ -1,12 +1,13 @@
 {
-  "generated_at": "2026-12-24T16:00:36.264804+00:00",
-  "total_files": 48,
-  "unique_ids": 48,
+  "generated_at": "2026-12-26T05:18:10.558527+00:00",
+  "total_files": 49,
+  "unique_ids": 49,
   "by_folder": {
     "chains": 1,
     "drafts": 1,
     "safe": 38,
-    "tech": 8
+    "tech": 8,
+    "verified": 1
   },
   "warnings": [],
   "templates": [
@@ -229,8 +230,8 @@
     },
     {
       "file": "safe/security-headers-baseline.yaml",
-      "id": "XGR-WEB-HDR-001",
-      "name": "Baseline XSS and Framing Header Check",
+      "id": "xgr-security-headers-baseline",
+      "name": "Baseline HTTP Security Headers Check",
       "severity": "info",
       "mode": "safe_check"
     },
@@ -345,6 +346,13 @@
       "name": "SSH Service Banner Probe",
       "severity": "info",
       "mode": "version_only"
+    },
+    {
+      "file": "verified/exposed-git-config-verified.yaml",
+      "id": "XGR-VER-001",
+      "name": "Verified Exposed Git Repository Metadata",
+      "severity": "medium",
+      "mode": "safe_check"
     }
   ]
 }

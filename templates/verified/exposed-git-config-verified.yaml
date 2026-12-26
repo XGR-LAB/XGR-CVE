@@ -1,0 +1,31 @@
+id: XGR-VER-001
+name: Verified Exposed Git Repository Metadata
+severity: medium
+mode: safe_check
+tags:
+  - git
+  - exposure
+  - verified
+description: Checks for exposed Git HEAD and config markers without active exploitation.
+
+requests:
+  - method: GET
+    path: /.git/HEAD
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "^ref: refs/(heads|remotes)/"
+  - method: GET
+    path: /.git/config
+    matchers:
+      - type: status
+        values:
+          - "200"
+      - type: regex
+        part: body
+        values:
+          - "\\[core\\]"
