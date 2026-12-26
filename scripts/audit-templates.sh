@@ -39,7 +39,7 @@ for f in files:
     if "mode: active_check" in txt:
         warnings.append(f"{rel}: uses active_check (verify guard policy)")
     for mt in re.findall(r"type:\s*[\"']?([a-zA-Z0-9_-]+)", txt):
-        if mt not in {"status", "word", "word-all", "contains-any", "regex", "regex-all", "header", "dsl" "status_range" "header_contains" "body_hash" "json_field"}:
+        if mt not in {"status", "word", "word-all", "contains-any", "regex", "regex-all", "header", "dsl", "status_range", "header_contains", "body_hash", "json_field"}:
             warnings.append(f"{rel}: non-standard matcher type '{mt}'")
     items.append({
         "file": rel,
