@@ -24,3 +24,16 @@ Thumbs.db
 .vscode/
 .idea/
 xgr-cve-snapshot.txt
+
+# Local test artifacts, logs, archives, and build outputs
+/xgr-cve
+/xgr-cve-snapshot.txt
+*.log
+*.out
+timings.txt
+state.json
+reports/bench-*
+reports/archive/
+reports/2026-12-22/
+reports/runs/*
+!reports/runs/.gitkeep
