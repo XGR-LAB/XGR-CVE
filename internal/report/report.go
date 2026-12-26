@@ -124,7 +124,7 @@ func Summarize(items []NormalizedFinding) SeveritySummary {
 }
 
 func Normalize(findings []model.Finding) []NormalizedFinding {
-	now := time.Now().UTC().Format(time.RFC3339)
+	now := time.Now().Format("2006-01-02 15:04:05 MST")
 	out := make([]NormalizedFinding, 0, len(findings))
 	for _, f := range findings {
 		ev := Redact(strings.TrimSpace(f.Evidence))
@@ -231,7 +231,7 @@ func WriteJSONWithSummary(path string, items []NormalizedFinding) error {
 		return err
 	}
 	env := ReportEnvelope{
-		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
+		GeneratedAt: time.Now().Format("2006-01-02 15:04:05 MST"),
 		Summary:     Summarize(items),
 		Findings:    items,
 	}
@@ -473,7 +473,7 @@ func WriteMarkdown(path string, items []NormalizedFinding, scanMode ...string) e
 	}
 	actionable, samples := splitSampleFindings(items)
 	sum := Summarize(actionable)
-	generatedAt := time.Now().UTC().Format(time.RFC3339)
+	generatedAt := time.Now().Format("2006-01-02 15:04:05 MST")
 
 	var targets []string
 	seenTarget := map[string]bool{}
@@ -493,7 +493,7 @@ func WriteMarkdown(path string, items []NormalizedFinding, scanMode ...string) e
 	var b strings.Builder
 	b.WriteString("# XGR-CVE Security Triage Report\n\n")
 	b.WriteString("## Ringkasan Eksekutif\n\n")
-	b.WriteString(fmt.Sprintf("- **Waktu Laporan (UTC):** `%s`\n", generatedAt))
+	b.WriteString(fmt.Sprintf("- **Waktu Laporan (Lokal):** `%s`\n", generatedAt))
 	b.WriteString(fmt.Sprintf("- **Target:** `%s`\n", escapeMDInlineCode(targetLabel)))
 	b.WriteString(fmt.Sprintf("- **Total Temuan:** **%d** (High: %d, Medium: %d, Low: %d, Info: %d)\n",
 		sum.Total, sum.High, sum.Medium, sum.Low, sum.Info))
