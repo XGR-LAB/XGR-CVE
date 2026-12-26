@@ -28,8 +28,12 @@ type NormalizedFinding struct {
 	Extracted    map[string]string `json:"extracted,omitempty"`
 	EvidenceHash string            `json:"evidence_hash"`
 	ProxySignals   map[string]string `json:"proxy_signals,omitempty"`
-	PriorChallenge string            `json:"prior_challenge,omitempty"`
-	PhaseStatus    string            `json:"phase_status,omitempty"`
+	PriorChallenge    string            `json:"prior_challenge,omitempty"`
+	PhaseStatus       string            `json:"phase_status,omitempty"`
+	EffectiveSeverity string            `json:"effective_severity,omitempty"`
+	ConfidenceScore   float64           `json:"confidence_score,omitempty"`
+	Verified          bool              `json:"verified,omitempty"`
+	PolicyReason      string            `json:"policy_reason,omitempty"`
 }
 
 type SeveritySummary struct {
@@ -141,6 +145,22 @@ func Normalize(findings []model.Finding) []NormalizedFinding {
 		if sev == "" {
 			sev = "unknown"
 		}
+		proxySig := mergeProxySignals(f.ProxySignals, f.Extracted)
+		oastiConfirmed := false
+		if proxySig != nil && strings.EqualFold(strings.TrimSpace(proxySig["oast_status"]), "CONFIRMED") {
+			oastiConfirmed = true
+		}
+		policyMode := "safe_check"
+		if strings.Contains(strings.ToUpper(f.TemplateID), "VER-") {
+			policyMode = "verified"
+		}
+		decision := EvaluateScoringPolicy(PolicyInput{
+			Mode:            policyMode,
+			RawSeverity:     sev,
+			OASTConfirmed:   oastiConfirmed,
+			HasNegativeMatch: false,
+			HasDiffBaseline: false,
+		})
 		out = append(out, NormalizedFinding{
 			Timestamp:  now,
 			TemplateID: f.TemplateID,
@@ -166,7 +186,11 @@ func Normalize(findings []model.Finding) []NormalizedFinding {
 			Evidence:     ev,
 			Extracted:    redactedExt,
 			EvidenceHash: hex.EncodeToString(sum[:]),
-			ProxySignals: mergeProxySignals(f.ProxySignals, f.Extracted),
+			ProxySignals:      proxySig,
+			EffectiveSeverity: decision.EffectiveSeverity,
+			ConfidenceScore:   decision.Confidence,
+			Verified:          decision.Verified,
+			PolicyReason:      decision.Reason,
 		})
 	}
 
@@ -508,6 +532,10 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 		b.WriteString(fmt.Sprintf("- **Cara Verifikasi Aman:** %s\n", guide.Verify))
 		if it.PriorChallenge != "" || it.PhaseStatus != "" {
 			b.WriteString(fmt.Sprintf("- **Phase / Edge Trace:** `%s` (prior_challenge: `%s`)\n", escapeMDInlineCode(it.PhaseStatus), escapeMDInlineCode(it.PriorChallenge)))
+		}
+		if it.EffectiveSeverity != "" {
+			b.WriteString(fmt.Sprintf("- **Scoring Policy:** effective_severity=`%s`, confidence=`%.2f`, verified=`%t` (`%s`)\n",
+				severityBadge(it.EffectiveSeverity), it.ConfidenceScore, it.Verified, escapeMDInlineCode(it.PolicyReason)))
 		}
 		b.WriteString(fmt.Sprintf("- **SHA-256 Evidence:** `%s`\n\n", it.EvidenceHash))
 
