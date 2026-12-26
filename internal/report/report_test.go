@@ -1,6 +1,7 @@
 package report
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -91,5 +92,43 @@ func TestProxySignalsAndConfidenceFallback(t *testing.T) {
 	}
 	if f2.Confidence != "baseline" {
 		t.Fatalf("expected fallback confidence baseline for info severity, got %q", f2.Confidence)
+	}
+}
+
+func TestWriteMarkdown_NoGenericFallbackBlock(t *testing.T) {
+	items := []NormalizedFinding{
+		{
+			TemplateID: "XGR-EX-002",
+			Severity:   "info",
+			Target:     "https://example.test",
+			URL:        "https://example.test/",
+			StatusCode: 200,
+			Evidence:   "matched",
+		},
+		{
+			TemplateID: "XGR-CHAIN-API-001",
+			Severity:   "medium",
+			Target:     "https://example.test",
+			URL:        "https://example.test/graphql",
+			StatusCode: 200,
+			Evidence:   "matched",
+		},
+	}
+
+	dir := t.TempDir()
+	mdPath := dir + "/report.md"
+	if err := WriteMarkdown(mdPath, items); err != nil {
+		t.Fatalf("WriteMarkdown: %v", err)
+	}
+	raw, err := os.ReadFile(mdPath)
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	content := string(raw)
+	if strings.Contains(content, "Review authorization, ACL, and response headers") {
+		t.Fatalf("unexpected generic fallback snippet in report.md")
+	}
+	if !strings.Contains(content, "API Schema / Introspection Exposure") {
+		t.Fatalf("expected API-specific remediation label in report.md")
 	}
 }

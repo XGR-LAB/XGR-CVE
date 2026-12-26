@@ -422,6 +422,35 @@ add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-a
     return 403;
 }`,
 		}
+	case strings.Contains(id, "API") || strings.Contains(urlLower, "graphql") || strings.Contains(urlLower, "openapi") || strings.Contains(urlLower, "swagger"):
+		return remediationGuide{
+			Label:   "API Schema / Introspection Exposure",
+			Summary: "Endpoint skema API (OpenAPI/Swagger) atau GraphQL terdeteksi merespons secara publik.",
+			Impact:  "Memudahkan enumerasi struktur endpoint, parameter, dan tipe data internal jika tidak dimaksudkan untuk publik.",
+			Verify:  "Pastikan apakah dokumentasi API/introspection memang sengaja dibuka; jika tidak, batasi akses dengan autentikasi atau IP allowlist.",
+			Steps: []string{
+				"Nonaktifkan GraphQL introspection di lingkungan produksi bila tidak diperlukan.",
+				"Lindungi file OpenAPI/Swagger di balik autentikasi atau jaringan internal.",
+			},
+			ConfigLang: "nginx",
+			ConfigSample: `location ~* ^/(openapi\.json|swagger|graphql) {
+    allow 10.0.0.0/8;
+    deny all;
+}`,
+		}
+	case it.StatusCode == 405:
+		return remediationGuide{
+			Label:   "HTTP Method Not Allowed (ACL Check)",
+			Summary: "Endpoint merespons 405 Method Not Allowed terhadap metode HTTP yang diuji.",
+			Impact:  "Umumnya menandakan rute ada namun metode dibatasi; tetap pastikan kontrol akses (ACL) aktif pada metode yang diizinkan.",
+			Verify:  "Uji akses menggunakan metode yang diizinkan (GET/POST) dari akun tanpa hak akses dan pastikan mengembalikan 401/403.",
+			Steps: []string{
+				"Batasi metode HTTP hanya pada yang dibutuhkan di reverse proxy/router.",
+				"Pastikan middleware autentikasi dan otorisasi berjalan sebelum handler rute admin.",
+			},
+			ConfigLang:   "nginx",
+			ConfigSample: `limit_except GET HEAD { deny all; }`,
+		}
 	default:
 		return remediationGuide{
 			Label:   "Triage / Artifact Signal",
@@ -432,8 +461,8 @@ add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-a
 				"Konfirmasi kepemilikan dan batas scope target.",
 				"Terapkan prinsip least privilege serta header keamanan dasar.",
 			},
-			ConfigLang:   "text",
-			ConfigSample: `# Review authorization, ACL, and response headers for this endpoint.`,
+			ConfigLang:   "",
+			ConfigSample: ``,
 		}
 	}
 }
@@ -552,7 +581,11 @@ func WriteMarkdown(path string, items []NormalizedFinding, scanMode ...string) e
 		for _, step := range guide.Steps {
 			b.WriteString(fmt.Sprintf("- %s\n", step))
 		}
-		b.WriteString(fmt.Sprintf("\n```%s\n%s\n```\n\n", guide.ConfigLang, guide.ConfigSample))
+		if strings.TrimSpace(guide.ConfigSample) != "" {
+			b.WriteString(fmt.Sprintf("\n```%s\n%s\n```\n\n", guide.ConfigLang, guide.ConfigSample))
+		} else {
+			b.WriteString("\n")
+		}
 	}
 
 	return os.WriteFile(path, []byte(b.String()), 0o644)
