@@ -82,7 +82,7 @@ if [ -z "\${XGR_CVE_REPORTS:-}" ]; then
 fi
 
 if [ "\$#" -eq 0 ]; then
-  exec "\$APP_DIR/bin/xgr-cve" -t "\$XGR_CVE_TEMPLATES"
+  exec "\$APP_DIR/bin/xgr-cve" ui
 fi
 
 if [ "\$1" = "serve" ]; then
