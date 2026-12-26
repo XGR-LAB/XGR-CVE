@@ -26,6 +26,9 @@ import (
 )
 
 func main() {
+	if maybeHandleSubcommand(os.Args[1:]) {
+		return
+	}
 	targetURL := flag.String("u", "", "single target URL")
 	targetList := flag.String("l", "", "file containing target URLs (one per line)")
 	templatesDir := flag.String("t", "templates", "templates directory")

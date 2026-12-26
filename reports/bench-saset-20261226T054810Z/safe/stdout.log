@@ -1,0 +1,4 @@
+[XGR-CVE][WARN] detected 1 edge challenge response(s) (INCONCLUSIVE_CHALLENGED)
+[XGR-CVE] targets=1 | loaded=40 templates | findings=2
+[info] XGR-EX-001 () -> https://saset-tekno.my.id/ [200] #6db7f1fd18ee
+[info] xgr-security-headers-baseline () -> https://saset-tekno.my.id/ [200] #8d5d97ee9f36

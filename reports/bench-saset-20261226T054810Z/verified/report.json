@@ -1,0 +1,18 @@
+{
+  "target": "https://saset-tekno.my.id",
+  "generated_at": "2026-12-26T05:48:33Z",
+  "status": "COMPLETE",
+  "challenged_targets": 0,
+  "unique_challenges": 0,
+  "challenges": [],
+  "total": 0,
+  "by_severity": {
+    "critical": 0,
+    "high": 0,
+    "info": 0,
+    "low": 0,
+    "medium": 0,
+    "unknown": 0
+  },
+  "findings": []
+}
