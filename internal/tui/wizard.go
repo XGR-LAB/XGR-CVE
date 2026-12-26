@@ -159,10 +159,11 @@ func PrintBanner(w io.Writer, version string, tplCount int) {
 	borderTop := fmt.Sprintf("%s┌%s┐%s", ansiGray, strings.Repeat("─", boxInner+2), ansiReset)
 	borderBot := fmt.Sprintf("%s└%s┘%s", ansiGray, strings.Repeat("─", boxInner+2), ansiReset)
 
-	line1 := fmt.Sprintf("%sXGR-LAB Safe Triage & Policy Audit Framework%s", ansiBold, ansiReset)
+	line1 := fmt.Sprintf("%sVulnerability & exploitation Scanner%s", ansiBold, ansiReset)
 	line2 := fmt.Sprintf("%s%-18s%s │ %s%d templates ready%s", ansiYellow, version, ansiReset, ansiGreen, tplCount, ansiReset)
-	line3 := fmt.Sprintf("Author : %sGHIFFARY AR RASYID%s", ansiBold, ansiReset)
-	line4 := fmt.Sprintf("GitHub : %shttps://github.com/XGR-LAB%s", ansiCyan, ansiReset)
+	line3 := fmt.Sprintf("Product: %sXGR-CVE%s by %sXGR-LAB%s", ansiCyan, ansiReset, ansiBold, ansiReset)
+	line4 := fmt.Sprintf("Author : %sGHIFFARY AR RASYID%s (Creator & Owner)", ansiBold, ansiReset)
+	line5 := fmt.Sprintf("GitHub : %shttps://github.com/XGR-LAB%s", ansiCyan, ansiReset)
 
 	boxLines := []string{
 		borderTop,
@@ -170,6 +171,7 @@ func PrintBanner(w io.Writer, version string, tplCount int) {
 		boxRow(line2, boxInner),
 		boxRow(line3, boxInner),
 		boxRow(line4, boxInner),
+		boxRow(line5, boxInner),
 		borderBot,
 	}
 	for _, row := range boxLines {
