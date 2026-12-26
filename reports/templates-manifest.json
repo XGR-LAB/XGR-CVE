@@ -1,15 +1,20 @@
 {
-  "generated_at": "2026-12-26T05:18:10.558527+00:00",
-  "total_files": 49,
-  "unique_ids": 49,
+  "generated_at": "2026-12-26T05:38:49.778516+00:00",
+  "total_files": 51,
+  "unique_ids": 51,
   "by_folder": {
     "chains": 1,
     "drafts": 1,
-    "safe": 38,
+    "safe": 40,
     "tech": 8,
     "verified": 1
   },
-  "warnings": [],
+  "warnings": [
+    "safe/nginx-status-exposure.yaml: non-standard matcher type 'status_range'",
+    "safe/node-actuator-health.yaml: non-standard matcher type 'status_range'",
+    "safe/node-actuator-health.yaml: non-standard matcher type 'header_contains'",
+    "safe/php-fpm-status-exposure.yaml: non-standard matcher type 'status_range'"
+  ],
   "templates": [
     {
       "file": "chains/example-chain.yaml",
@@ -195,8 +200,15 @@
     },
     {
       "file": "safe/nginx-status-exposure.yaml",
-      "id": "XGR-NGINX-001",
-      "name": "Nginx stub_status Exposure Check",
+      "id": "XGR-SAFE-NGINX-001",
+      "name": "Exposed Nginx Stub Status Endpoint",
+      "severity": "low",
+      "mode": "safe_check"
+    },
+    {
+      "file": "safe/node-actuator-health.yaml",
+      "id": "XGR-SAFE-NODE-001",
+      "name": "Verbose Health Endpoint Exposure",
       "severity": "low",
       "mode": "safe_check"
     },
@@ -204,6 +216,13 @@
       "file": "safe/passive-proxy-version-signal.yaml",
       "id": "XGR-CVE-PASSIVE-001",
       "name": "Passive Reverse Proxy Version and Routing Signal",
+      "severity": "low",
+      "mode": "safe_check"
+    },
+    {
+      "file": "safe/php-fpm-status-exposure.yaml",
+      "id": "XGR-SAFE-PHP-001",
+      "name": "Exposed PHP-FPM Status Page",
       "severity": "low",
       "mode": "safe_check"
     },

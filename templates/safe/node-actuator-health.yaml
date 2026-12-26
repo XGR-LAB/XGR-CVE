@@ -1,0 +1,21 @@
+id: XGR-SAFE-NODE-001
+name: Verbose Health Endpoint Exposure
+severity: low
+mode: safe_check
+tags:
+  - safe
+  - nodejs
+  - exposure
+description: Passive check for unauthenticated health endpoints exposing runtime metadata.
+
+requests:
+  - method: GET
+    path: /health
+    matchers:
+      - type: status_range
+        values:
+          - "200-200"
+      - type: header_contains
+        part: header
+        values:
+          - "application/json"

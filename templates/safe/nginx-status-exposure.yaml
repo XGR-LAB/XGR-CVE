@@ -1,14 +1,21 @@
-id: XGR-NGINX-001
-cve: N/A
-name: Nginx stub_status Exposure Check
+id: XGR-SAFE-NGINX-001
+name: Exposed Nginx Stub Status Endpoint
 severity: low
 mode: safe_check
+tags:
+  - safe
+  - nginx
+  - exposure
+description: Passive check for publicly accessible Nginx stub_status metrics.
+
 requests:
   - method: GET
     path: /nginx_status
-    matchers_condition: and
     matchers:
-      - type: status
-        values: ["200"]
-      - type: word
-        values: ["Active connections:", "server accepts handled requests"]
+      - type: status_range
+        values:
+          - "200-200"
+      - type: word-all
+        values:
+          - "Active connections:"
+          - "server accepts handled requests"

@@ -1,0 +1,21 @@
+id: XGR-SAFE-PHP-001
+name: Exposed PHP-FPM Status Page
+severity: low
+mode: safe_check
+tags:
+  - safe
+  - php
+  - exposure
+description: Passive check for publicly reachable PHP-FPM status diagnostics.
+
+requests:
+  - method: GET
+    path: /status
+    matchers:
+      - type: status_range
+        values:
+          - "200-200"
+      - type: word-all
+        values:
+          - "pool:"
+          - "accepted conn:"
