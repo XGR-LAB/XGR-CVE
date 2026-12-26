@@ -55,6 +55,7 @@ func main() {
 	outJSON := flag.String("o-json", "", "write JSON report path")
 	outSARIF := flag.String("o-sarif", "", "write SARIF 2.1.0 report")
 	outMD := flag.String("o-md", "", "write Markdown report path")
+	outJSONSummary := flag.String("json-summary", "", "write compact JSON summary report path")
 	maxBodyBytes := flag.Int64("max-body-bytes", 1<<20, "maximum HTTP response body bytes to read")
 	suppressFile := flag.String("suppress-file", "", "JSON file containing evidence_hash false-positive suppressions")
 	oastProvider := flag.String("oast-provider", "", "OAST callback provider: noop|webhook")
@@ -353,8 +354,51 @@ func main() {
 		}
 	}
 	if *outMD != "" {
-		if err := report.WriteMarkdown(*outMD, records); err != nil {
+		scanMode := "SAFE"
+		if !*safeOnly || *allowActive {
+			scanMode = "AGGRESSIVE"
+		}
+		if err := report.WriteMarkdown(*outMD, records, scanMode); err != nil {
 			fmt.Fprintf(os.Stderr, "[XGR-CVE] write md error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+	if *outJSONSummary != "" {
+		scanMode := "SAFE"
+		if !*safeOnly || *allowActive {
+			scanMode = "AGGRESSIVE"
+		}
+		uniqChal := make(map[string]struct{}, len(challenges))
+		for _, c := range challenges {
+			k := strings.ToUpper(strings.TrimSpace(c.TemplateID)) + "|" + strings.TrimSpace(c.URL)
+			uniqChal[k] = struct{}{}
+		}
+		summaryPayload := map[string]any{
+			"generated_at":      time.Now().UTC().Format(time.RFC3339),
+			"targets":           targets,
+			"templates_loaded":  len(tpls),
+			"mode":              scanMode,
+			"summary":           report.Summarize(records),
+			"challenges_total":  len(challenges),
+			"challenges_unique": len(uniqChal),
+			"artifacts": map[string]string{
+				"json":  *outJSON,
+				"jsonl": *outJSONL,
+				"sarif": *outSARIF,
+				"md":    *outMD,
+			},
+		}
+		if err := os.MkdirAll(filepath.Dir(*outJSONSummary), 0o755); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] json-summary mkdir error: %v\n", err)
+			os.Exit(1)
+		}
+		raw, err := json.MarshalIndent(summaryPayload, "", "  ")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] json-summary marshal error: %v\n", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(*outJSONSummary, append(raw, '\n'), 0o644); err != nil {
+			fmt.Fprintf(os.Stderr, "[XGR-CVE] write json-summary error: %v\n", err)
 			os.Exit(1)
 		}
 	}

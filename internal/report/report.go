@@ -16,18 +16,18 @@ import (
 )
 
 type NormalizedFinding struct {
-	Timestamp    string            `json:"timestamp"`
-	TemplateID   string            `json:"template_id"`
-	CVE          string            `json:"cve,omitempty"`
-	Severity     string            `json:"severity"`
-	Confidence   string            `json:"confidence,omitempty"`
-	Target       string            `json:"target"`
-	URL          string            `json:"url"`
-	StatusCode   int               `json:"status_code"`
-	Evidence     string            `json:"evidence"`
-	Extracted    map[string]string `json:"extracted,omitempty"`
-	EvidenceHash string            `json:"evidence_hash"`
-	ProxySignals   map[string]string `json:"proxy_signals,omitempty"`
+	Timestamp         string            `json:"timestamp"`
+	TemplateID        string            `json:"template_id"`
+	CVE               string            `json:"cve,omitempty"`
+	Severity          string            `json:"severity"`
+	Confidence        string            `json:"confidence,omitempty"`
+	Target            string            `json:"target"`
+	URL               string            `json:"url"`
+	StatusCode        int               `json:"status_code"`
+	Evidence          string            `json:"evidence"`
+	Extracted         map[string]string `json:"extracted,omitempty"`
+	EvidenceHash      string            `json:"evidence_hash"`
+	ProxySignals      map[string]string `json:"proxy_signals,omitempty"`
 	PriorChallenge    string            `json:"prior_challenge,omitempty"`
 	PhaseStatus       string            `json:"phase_status,omitempty"`
 	EffectiveSeverity string            `json:"effective_severity,omitempty"`
@@ -155,11 +155,11 @@ func Normalize(findings []model.Finding) []NormalizedFinding {
 			policyMode = "verified"
 		}
 		decision := EvaluateScoringPolicy(PolicyInput{
-			Mode:            policyMode,
-			RawSeverity:     sev,
-			OASTConfirmed:   oastiConfirmed,
+			Mode:             policyMode,
+			RawSeverity:      sev,
+			OASTConfirmed:    oastiConfirmed,
 			HasNegativeMatch: false,
-			HasDiffBaseline: false,
+			HasDiffBaseline:  false,
 		})
 		out = append(out, NormalizedFinding{
 			Timestamp:  now,
@@ -180,12 +180,12 @@ func Normalize(findings []model.Finding) []NormalizedFinding {
 					return "baseline"
 				}
 			}(),
-			Target:       f.Target,
-			URL:          f.URL,
-			StatusCode:   f.StatusCode,
-			Evidence:     ev,
-			Extracted:    redactedExt,
-			EvidenceHash: hex.EncodeToString(sum[:]),
+			Target:            f.Target,
+			URL:               f.URL,
+			StatusCode:        f.StatusCode,
+			Evidence:          ev,
+			Extracted:         redactedExt,
+			EvidenceHash:      hex.EncodeToString(sum[:]),
 			ProxySignals:      proxySig,
 			EffectiveSeverity: decision.EffectiveSeverity,
 			ConfidenceScore:   decision.Confidence,
@@ -438,7 +438,7 @@ add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; frame-a
 	}
 }
 
-func WriteMarkdown(path string, items []NormalizedFinding) error {
+func WriteMarkdown(path string, items []NormalizedFinding, scanMode ...string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -471,7 +471,16 @@ func WriteMarkdown(path string, items []NormalizedFinding) error {
 	if len(samples) > 0 {
 		b.WriteString(fmt.Sprintf("- **Sample / Reachability Checks:** %d (excluded from finding count)\n", len(samples)))
 	}
-	b.WriteString("- **Metode:** Non-destructive triage (fokus deteksi eksposur, konfigurasi, dan fingerprinting aman untuk kebutuhan bug hunting / audit internal).\n\n")
+	modeLabel := "SAFE MODE (safe_check/version_only, non-destructive triage)."
+	if len(scanMode) > 0 {
+		switch strings.ToUpper(strings.TrimSpace(scanMode[0])) {
+		case "AGGRESSIVE", "ACTIVE", "ACTIVE_CHECK":
+			modeLabel = "AGGRESSIVE MODE (allows active_check templates — target berizin saja)."
+		case "SAFE", "SAFE_CHECK":
+			modeLabel = "SAFE MODE (safe_check/version_only, non-destructive triage)."
+		}
+	}
+	b.WriteString(fmt.Sprintf("- **Metode:** %s\n\n", escapeMDInlineCode(modeLabel)))
 
 	b.WriteString("## Ringkasan Severity\n\n")
 	b.WriteString("| Critical | High | Medium | Low | Info | Unknown | Total |\n")
