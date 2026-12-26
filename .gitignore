@@ -39,3 +39,4 @@ reports/runs/*
 !reports/runs/.gitkeep
 __pycache__/
 *.pyc
+dist/
