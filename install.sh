@@ -14,10 +14,22 @@ need_cmd() {
 
 need_cmd python3
 
+detect_arch_bin() {
+  case "$(uname -m)" in
+    x86_64|amd64) echo "$SRC_DIR/dist/v0.1.0/xgr-cve-linux-amd64" ;;
+    aarch64|arm64) echo "$SRC_DIR/dist/v0.1.0/xgr-cve-linux-arm64" ;;
+    *) echo "" ;;
+  esac
+}
+
 if [ ! -f "$SRC_DIR/xgr-cve" ]; then
-  if command -v go >/dev/null 2>&1 && [ -f "$SRC_DIR/go.mod" ]; then
+  ARCH_BIN="$(detect_arch_bin)"
+  if [ -n "$ARCH_BIN" ] && [ -f "$ARCH_BIN" ]; then
+    echo "[INFO] Memakai binary rilis: $ARCH_BIN"
+    cp -f "$ARCH_BIN" "$SRC_DIR/xgr-cve"
+  elif command -v go >/dev/null 2>&1 && [ -f "$SRC_DIR/go.mod" ]; then
     echo "[INFO] Binary xgr-cve belum ada, build otomatis..."
-    (cd "$SRC_DIR" && go build -o ./xgr-cve ./cmd/xgr-cve)
+    (cd "$SRC_DIR" && go build -trimpath -ldflags="-s -w" -o ./xgr-cve ./cmd/xgr-cve)
   else
     echo "[ERR] Binary $SRC_DIR/xgr-cve tidak ditemukan." >&2
     exit 1
@@ -40,6 +52,7 @@ if [ ! -x "$APP_DIR/.venv/bin/python3" ]; then
   python3 -m venv "$APP_DIR/.venv"
 fi
 "$APP_DIR/.venv/bin/pip" install --quiet --upgrade pip pyyaml
+chmod -R a+rX "$APP_DIR"
 
 WRAPPER="$PREFIX/bin/xgr-cve"
 cat > "$WRAPPER" <<EOF
@@ -47,7 +60,11 @@ cat > "$WRAPPER" <<EOF
 set -euo pipefail
 
 APP_DIR="${APP_DIR}"
-STATE_BASE="\${XDG_STATE_HOME:-\$HOME/.local/state}"
+RUN_USER="\${SUDO_USER:-\$USER}"
+RUN_HOME="\$(getent passwd "\$RUN_USER" 2>/dev/null | cut -d: -f6 || true)"
+RUN_HOME="\${RUN_HOME:-\$HOME}"
+
+STATE_BASE="\${XDG_STATE_HOME:-\$RUN_HOME/.local/state}"
 DEFAULT_REPORTS="\${STATE_BASE}/xgr-cve/reports"
 
 export XGR_CVE_HOME="\${XGR_CVE_HOME:-\$APP_DIR}"
@@ -59,13 +76,13 @@ if [ -z "\${XGR_CVE_REPORTS:-}" ]; then
   if [ -d "\$PWD/reports" ] && [ -w "\$PWD/reports" ]; then
     export XGR_CVE_REPORTS="\$PWD/reports"
   else
-    mkdir -p "\$DEFAULT_REPORTS"
+    mkdir -p "\$DEFAULT_REPORTS" 2>/dev/null || true
     export XGR_CVE_REPORTS="\$DEFAULT_REPORTS"
   fi
 fi
 
 if [ "\$#" -eq 0 ]; then
-  exec "\$APP_DIR/bin/xgr-cve"
+  exec "\$APP_DIR/bin/xgr-cve" -t "\$XGR_CVE_TEMPLATES"
 fi
 
 if [ "\$1" = "serve" ]; then

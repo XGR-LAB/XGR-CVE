@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${1:-v0.1.0}"
-DIST_DIR="/data/xgr-cve/dist/${VERSION}"
+DIST_DIR="${REPO_ROOT}/dist/${VERSION}"
 mkdir -p "$DIST_DIR"
 
-cd /data/xgr-cve
+cd "$REPO_ROOT"
 
 if [ -f templates-manifest.json ]; then
   python3 - <<'PY'

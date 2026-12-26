@@ -73,6 +73,9 @@ func main() {
 	resumeFile := flag.String("resume-file", "", "JSON checkpoint file to skip already-scanned targets and resume")
 	flag.Parse()
 
+	resolvedTemplatesDir := resolveTemplatesDir(*templatesDir)
+	*templatesDir = resolvedTemplatesDir
+
 	if *lintOnly {
 		issues, err := loader.LintDir(*templatesDir)
 		if err != nil {
