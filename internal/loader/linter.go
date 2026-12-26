@@ -95,6 +95,41 @@ func LintTemplate(path string, tpl model.Template) []LintIssue {
 				if len(m.Values) == 0 {
 					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "dsl matcher requires values"})
 				}
+			case "body_hash":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "body_hash matcher requires values"})
+				}
+				algo := strings.ToLower(strings.TrimSpace(m.HashAlgo))
+				if algo != "" && algo != "md5" && algo != "sha256" {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".hash_algo", Message: fmt.Sprintf("unsupported hash_algo %q", m.HashAlgo)})
+				}
+			case "json_field":
+				if strings.TrimSpace(m.JSONPath) == "" {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".json_path", Message: "json_field matcher requires json_path"})
+				}
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "json_field matcher requires values"})
+				}
+			case "status_range":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "status_range matcher requires values"})
+				}
+				for k, v := range m.Values {
+					parts := strings.SplitN(strings.TrimSpace(v), "-", 2)
+					if len(parts) != 2 {
+						issues = append(issues, LintIssue{File: path, Field: fmt.Sprintf("%s.values[%d]", mPrefix, k), Message: fmt.Sprintf("invalid status range %q", v)})
+						continue
+					}
+					lo, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+					hi, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+					if err1 != nil || err2 != nil || lo > hi {
+						issues = append(issues, LintIssue{File: path, Field: fmt.Sprintf("%s.values[%d]", mPrefix, k), Message: fmt.Sprintf("invalid status range %q", v)})
+					}
+				}
+			case "header_contains":
+				if len(m.Values) == 0 {
+					issues = append(issues, LintIssue{File: path, Field: mPrefix + ".values", Message: "header_contains matcher requires values"})
+				}
 			default:
 				issues = append(issues, LintIssue{File: path, Field: mPrefix + ".type", Message: fmt.Sprintf("unsupported matcher type %q", m.Type)})
 			}

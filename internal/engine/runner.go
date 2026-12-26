@@ -473,6 +473,19 @@ func matchAll(status int, headers http.Header, body, condition string, matchers 
 			hit = anyContains(hdr, m.Values) || anyRegex(hdr, m.Values)
 		case "dsl":
 			hit = evalDSLLite(status, headers, body, byteLen, m.Values)
+		case "body_hash", "json_field", "status_range", "header_contains":
+			hdrMap := make(map[string]string, len(headers))
+			for k, vals := range headers {
+				if len(vals) > 0 {
+					hdrMap[k] = strings.Join(vals, ", ")
+				}
+			}
+			handled, extHit := MatchExtended(m, status, hdrMap, body)
+			if handled {
+				results = append(results, extHit)
+				continue
+			}
+			hit = false
 		default:
 			hit = false
 		}
