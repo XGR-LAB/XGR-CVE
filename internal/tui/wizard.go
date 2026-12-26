@@ -9,16 +9,19 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
-	ansiReset  = "\033[0m"
-	ansiBold   = "\033[1m"
-	ansiCyan   = "\033[36m"
-	ansiGreen  = "\033[32m"
-	ansiYellow = "\033[33m"
-	ansiRed    = "\033[31m"
-	ansiGray   = "\033[90m"
+	ansiReset   = "\033[0m"
+	ansiBold    = "\033[1m"
+	ansiCyan    = "\033[36m"
+	ansiGreen   = "\033[32m"
+	ansiYellow  = "\033[33m"
+	ansiRed     = "\033[31m"
+	ansiMagenta = "\033[35m"
+	ansiBlue    = "\033[34m"
+	ansiGray    = "\033[90m"
 )
 
 type WizardConfig struct {
@@ -42,6 +45,34 @@ type PhaseStatus struct {
 	Duration   time.Duration
 }
 
+func CategoryColor(name string) string {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "tech":
+		return ansiCyan
+	case "safe":
+		return ansiGreen
+	case "chains":
+		return ansiMagenta
+	case "verified":
+		return ansiYellow
+	case "drafts":
+		return ansiBlue
+	default:
+		return ansiGray
+	}
+}
+
+func AnsiReset() string  { return ansiReset }
+func AnsiBold() string   { return ansiBold }
+func AnsiGray() string   { return ansiGray }
+func AnsiCyan() string   { return ansiCyan }
+func AnsiGreen() string  { return ansiGreen }
+func AnsiYellow() string { return ansiYellow }
+
+func ClearScreen(w io.Writer) {
+	fmt.Fprint(w, "\033[H\033[2J")
+}
+
 func CountTemplates(root string) int {
 	total := 0
 	_ = filepath.WalkDir(root, func(_ string, d os.DirEntry, err error) error {
@@ -57,34 +88,110 @@ func CountTemplates(root string) int {
 	return total
 }
 
+func visibleLen(s string) int {
+	var b strings.Builder
+	inEsc := false
+	for i := 0; i < len(s); i++ {
+		if s[i] == 0x1b {
+			inEsc = true
+			continue
+		}
+		if inEsc {
+			if s[i] == 'm' {
+				inEsc = false
+			}
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return utf8.RuneCountInString(b.String())
+}
+
+func detectTermWidth(w io.Writer) int {
+	if f, ok := w.(*os.File); ok {
+		if info, err := f.Stat(); err == nil && (info.Mode()&os.ModeCharDevice) != 0 {
+			if cols := os.Getenv("COLUMNS"); cols != "" {
+				var n int
+				if _, err := fmt.Sscanf(cols, "%d", &n); err == nil && n >= 64 {
+					return n
+				}
+			}
+		}
+	}
+	return 92
+}
+
+func centerLine(line string, width int) string {
+	v := visibleLen(line)
+	if width <= v {
+		return line
+	}
+	pad := (width - v) / 2
+	return strings.Repeat(" ", pad) + line
+}
+
+func boxRow(inner string, innerWidth int) string {
+	v := visibleLen(inner)
+	pad := innerWidth - v
+	if pad < 0 {
+		pad = 0
+	}
+	return fmt.Sprintf("%s│%s %s%s %s│%s", ansiGray, ansiReset, inner, strings.Repeat(" ", pad), ansiGray, ansiReset)
+}
+
 func PrintBanner(w io.Writer, version string, tplCount int) {
-	banner := `
-  ██╗  ██╗ ██████╗ ██████╗        ██████╗██╗   ██╗███████╗
-  ╚██╗██╔╝██╔════╝ ██╔══██╗      ██╔════╝██║   ██║██╔════╝
-   ╚███╔╝ ██║  ███╗██████╔╝█████╗██║     ██║   ██║█████╗  
-   ██╔██╗ ██║   ██║██╔══██╗╚════╝██║     ╚██╗ ██╔╝██╔══╝  
-  ██╔╝ ██╗╚██████╔╝██║  ██║      ╚██████╗ ╚████╔╝ ███████╗
-  ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝       ╚═════╝  ╚═══╝  ╚══════╝`
-	fmt.Fprintf(w, "%s%s%s\n", ansiCyan, banner, ansiReset)
-	fmt.Fprintf(w, "%s  XGR-LAB Safe Triage & Policy Audit Framework%s  %s[%s | %d templates]%s\n",
-		ansiBold, ansiReset, ansiGray, version, tplCount, ansiReset)
-	fmt.Fprintf(w, "%s  Author : GHIFFARY AR RASYID%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "%s  GitHub : https://github.com/XGR-LAB%s\n\n", ansiGray, ansiReset)
+	termWidth := detectTermWidth(w)
+	bannerLines := []string{
+		"  ██╗  ██╗ ██████╗ ██████╗        ██████╗██╗   ██╗███████╗",
+		"  ╚██╗██╔╝██╔════╝ ██╔══██╗      ██╔════╝██║   ██║██╔════╝",
+		"   ╚███╔╝ ██║  ███╗██████╔╝█████╗██║     ██║   ██║█████╗  ",
+		"   ██╔██╗ ██║   ██║██╔══██╗╚════╝██║     ╚██╗ ██╔╝██╔══╝  ",
+		"  ██╔╝ ██╗╚██████╔╝██║  ██║      ╚██████╗ ╚████╔╝ ███████╗",
+		"  ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝       ╚═════╝  ╚═══╝  ╚══════╝",
+	}
+	fmt.Fprintln(w)
+	for _, bl := range bannerLines {
+		fmt.Fprintln(w, centerLine(ansiCyan+bl+ansiReset, termWidth))
+	}
+	fmt.Fprintln(w)
+
+	const boxInner = 58
+	borderTop := fmt.Sprintf("%s┌%s┐%s", ansiGray, strings.Repeat("─", boxInner+2), ansiReset)
+	borderBot := fmt.Sprintf("%s└%s┘%s", ansiGray, strings.Repeat("─", boxInner+2), ansiReset)
+
+	line1 := fmt.Sprintf("%sXGR-LAB Safe Triage & Policy Audit Framework%s", ansiBold, ansiReset)
+	line2 := fmt.Sprintf("%s%-18s%s │ %s%d templates ready%s", ansiYellow, version, ansiReset, ansiGreen, tplCount, ansiReset)
+	line3 := fmt.Sprintf("Author : %sGHIFFARY AR RASYID%s", ansiBold, ansiReset)
+	line4 := fmt.Sprintf("GitHub : %shttps://github.com/XGR-LAB%s", ansiCyan, ansiReset)
+
+	boxLines := []string{
+		borderTop,
+		boxRow(line1, boxInner),
+		boxRow(line2, boxInner),
+		boxRow(line3, boxInner),
+		boxRow(line4, boxInner),
+		borderBot,
+	}
+	for _, row := range boxLines {
+		fmt.Fprintln(w, centerLine(row, termWidth))
+	}
+	fmt.Fprintln(w)
 }
 
 func PrintManualHelp(w io.Writer) {
-	fmt.Fprintf(w, "\n%s=== MANUAL CLI & SCANNING CHEATSHEET ===%s\n", ansiBold, ansiReset)
-	fmt.Fprintf(w, "  %s# Scan target tunggal (mode SAFE + allowlist)%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "  ./xgr-cve -u https://target.tld -allow target.tld,*.target.tld -t templates/safe -o-md out.md -o-json out.json\n\n")
-	fmt.Fprintf(w, "  %s# Scan daftar target dari file + resume checkpoint%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "  ./xgr-cve -l targets.txt -allow-file allow.txt -c 5 -rate 5 -resume-file state.json -o-jsonl findings.jsonl\n\n")
-	fmt.Fprintf(w, "  %s# Mode AGGRESSIVE (hanya untuk target berizin)%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "  ./xgr-cve -u https://target.tld -allow target.tld -safe-only=false -allow-active -t templates/verified\n\n")
-	fmt.Fprintf(w, "  %s# Validasi template & jalankan dashboard lokal%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "  ./xgr-cve -lint -t templates\n")
-	fmt.Fprintf(w, "  ./xgr-cve serve -addr 127.0.0.1:8080 -reports reports/runs\n\n")
-	fmt.Fprintf(w, "  %s# Wrapper audit multi-fase%s\n", ansiGray, ansiReset)
-	fmt.Fprintf(w, "  ./scripts/xgr-audit.sh https://target.tld target.tld balanced\n\n")
+	fmt.Fprintf(w, "\n%s╔══ MANUAL CLI & SCANNING CHEATSHEET ══════════════════════╗%s\n", ansiCyan, ansiReset)
+	fmt.Fprintf(w, "%s  # Scan target tunggal (mode SAFE + allowlist)%s\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s./xgr-cve -u https://target.tld -allow target.tld,*.target.tld -t templates/safe -o-md out.md -o-json out.json%s\n\n", ansiGreen, ansiReset)
+	fmt.Fprintf(w, "%s  # Scan daftar target dari file + resume checkpoint%s\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s./xgr-cve -l targets.txt -allow-file allow.txt -c 5 -rate 5 -resume-file state.json -o-jsonl findings.jsonl%s\n\n", ansiGreen, ansiReset)
+	fmt.Fprintf(w, "%s  # Mode AGGRESSIVE (hanya untuk target berizin)%s\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s./xgr-cve -u https://target.tld -allow target.tld -safe-only=false -allow-active -t templates/verified%s\n\n", ansiYellow, ansiReset)
+	fmt.Fprintf(w, "%s  # Validasi template & jalankan dashboard lokal%s\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s./xgr-cve -lint -t templates%s\n", ansiCyan, ansiReset)
+	fmt.Fprintf(w, "  %s./xgr-cve serve -addr 127.0.0.1:8080 -reports reports/runs%s\n\n", ansiCyan, ansiReset)
+	fmt.Fprintf(w, "%s  # Wrapper audit multi-fase%s\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s./scripts/xgr-audit.sh https://target.tld target.tld balanced%s\n", ansiMagenta, ansiReset)
+	fmt.Fprintf(w, "%s╚══════════════════════════════════════════════════════════╝%s\n\n", ansiCyan, ansiReset)
 }
 
 func RunWizard(r io.Reader, w io.Writer, version, tplDir string) (WizardConfig, error) {
@@ -107,11 +214,11 @@ func RunWizard(r io.Reader, w io.Writer, version, tplDir string) (WizardConfig, 
 	}
 
 	fmt.Fprintf(w, "%s=== MAIN MENU ===%s\n", ansiBold, ansiReset)
-	fmt.Fprintf(w, "  %s[1]%s Start Security Scan\n", ansiCyan, ansiReset)
-	fmt.Fprintf(w, "  %s[2]%s Open Local Web Dashboard (127.0.0.1:8080)\n", ansiCyan, ansiReset)
-	fmt.Fprintf(w, "  %s[3]%s Check Available Templates (list & lint)\n", ansiCyan, ansiReset)
-	fmt.Fprintf(w, "  %s[4]%s Help & Manual CLI Commands\n", ansiCyan, ansiReset)
-	fmt.Fprintf(w, "  %s[0]%s Exit\n\n", ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[1]%s %sStart Security Scan%s         %s(interactive wizard)%s\n", ansiCyan, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[2]%s %sOpen Local Web Dashboard%s   %s(127.0.0.1:8080)%s\n", ansiGreen, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[3]%s %sCheck Available Templates%s  %s(filter, inspect & lint)%s\n", ansiYellow, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[4]%s %sHelp & Manual CLI Commands%s %s(cheatsheet)%s\n", ansiMagenta, ansiReset, ansiBold, ansiReset, ansiGray, ansiReset)
+	fmt.Fprintf(w, "  %s[0]%s %sExit%s\n\n", ansiGray, ansiReset, ansiRed, ansiReset)
 
 	actChoice := ask("Select action", "1")
 	switch actChoice {
