@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T05:38:49.778516+00:00",
+  "generated_at": "2026-12-26T05:43:00.677285+00:00",
   "total_files": 51,
   "unique_ids": 51,
   "by_folder": {
@@ -9,12 +9,7 @@
     "tech": 8,
     "verified": 1
   },
-  "warnings": [
-    "safe/nginx-status-exposure.yaml: non-standard matcher type 'status_range'",
-    "safe/node-actuator-health.yaml: non-standard matcher type 'status_range'",
-    "safe/node-actuator-health.yaml: non-standard matcher type 'header_contains'",
-    "safe/php-fpm-status-exposure.yaml: non-standard matcher type 'status_range'"
-  ],
+  "warnings": [],
   "templates": [
     {
       "file": "chains/example-chain.yaml",
