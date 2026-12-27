@@ -105,9 +105,9 @@ cat dist/v0.1.1/SHA256SUMS
    ```bash
    cd /data/xgr-cve && git status -s
 
-   Catatan Keamanan & Etika
+  ## Catatan Keamanan & Etika
 
 Gunakan XGR-CVE hanya pada target yang memiliki izin tertulis atau berada dalam cakupan program resmi (authorized security assessment / bug bounty).
-Lisensi
+## Lisensi
 
 Dirilis di bawah lisensi MIT (lihat LICENSE).
