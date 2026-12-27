@@ -50,8 +50,12 @@ sudo ./uninstall.sh
 ```
 
 ### Penggunaan Lengkap
+
 ```bash
 xgr-cve
+```
+
+```bash
 Menu utama:
 
     [1] Start Security Scan — interactive wizard
