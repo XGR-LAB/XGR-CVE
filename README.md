@@ -1,8 +1,10 @@
+cd /data/xgr-cve && cat <<'EOF' > README.md
 # XGR-CVE — Vulnerability & Exploitation Scanner
 
 **Product:** XGR-CVE by **XGR-LAB**  
 **Author:** GHIFFARY AR RASYID (Creator & Owner)  
 **GitHub:** https://github.com/XGR-LAB  
+**Repository:** https://github.com/XGR-LAB/XGR-CVE  
 **Policy / Version:** `v6-policy-20261226` (`v0.1.1`)
 
 Platform *security triage*, *template governance*, dan pelaporan berbasis Go dengan TUI interaktif, *local web dashboard* (`127.0.0.1:8080`), serta *pipeline* impor & *auto-review* Nuclei.
@@ -24,15 +26,13 @@ Platform *security triage*, *template governance*, dan pelaporan berbasis Go den
 
 ### 1. Unduh Binary Rilis (`v0.1.1`) + Verifikasi `SHA256SUMS` (Direkomendasikan)
 
-```bash
 mkdir -p /tmp/xgr-cve-release && cd /tmp/xgr-cve-release
 for f in SHA256SUMS xgr-cve-linux-amd64 xgr-cve-linux-arm64 xgr-cve-templates-v0.1.1.tar.gz; do
   curl -fL "[https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$](https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$){f}" -o "$f"
 done
 sha256sum -c SHA256SUMS
 
-2. Build dari Source & Install Sistem
-Bash
+### 2. Build dari Source & Install Sistem
 
 git clone --branch v0.1.1 --depth 1 [https://github.com/XGR-LAB/XGR-CVE.git](https://github.com/XGR-LAB/XGR-CVE.git)
 cd XGR-CVE
@@ -41,15 +41,12 @@ go build -trimpath -ldflags="-s -w" -o ./xgr-cve ./cmd/xgr-cve
 ./xgr-cve -lint -t ./templates
 sudo ./install.sh
 
-3. Uninstall Bersih
-Bash
+### 3. Uninstall Bersih
 
 cd /data/xgr-cve   # atau direktori clone repo
 sudo ./uninstall.sh
 
-Penggunaan Lengkap
-Mode Interaktif (TUI)
-Bash
+### Penggunaan Lengkap
 
 xgr-cve
 
@@ -66,9 +63,10 @@ Menu utama:
     [5] Import & Auto-Review Nuclei — convert, review & lint
 
     [0] Exit
+    
 
-    Perintah CLI
-Bash
+### Perintah CLI
+
 
 # Lint template
 xgr-cve -lint -t /opt/xgr-cve/templates
@@ -82,7 +80,13 @@ xgr-cve serve -addr 127.0.0.1:8080
 # Bersihkan history report (dengan konfirmasi)
 xgr-cve clear-history
 
-Struktur Repositori.
+### Contoh pembersihan riwayat pada folder laporan tertentu:
+
+XGR_CVE_REPORTS=/home/xgr-system/reports/runs xgr-cve clear-history
+
+### Struktur Repositori.
+
+
 ├── cmd/xgr-cve/        # Entrypoint CLI/TUI, paths.go, ui_commands.go
 ├── internal/           # Engine, diff, fuzz, guard, loader, model, oast, ratelimit, report, session, tui, web
 ├── scripts/            # Skrip packaging & rilis (release-xgr-cve.sh)
@@ -92,22 +96,29 @@ Struktur Repositori.
 └── templates-manifest.json
 
 
-## Rilis & Packaging (`v0.1.1`)
+### Rilis & Packaging (v0.1.1)
 
-```bash
 ./scripts/release-xgr-cve.sh v0.1.1
 ls -lh dist/v0.1.1/
 cat dist/v0.1.1/SHA256SUMS
 
-### Cara Menerapkan ke Repo
-1. Simpan teks di atas ke `/data/xgr-cve/README.md` (atau salin lewat editor di GitHub).
-2. Jika ingin langsung menempelkannya dari terminal:
-   ```bash
-   cd /data/xgr-cve && git status -s
+Troubleshooting Singkat
 
+<<<<<<< HEAD
   Catatan Keamanan & Etika
+=======
+    Template tidak ditemukan saat menjalankan dari luar repo: pastikan XGR_CVE_TEMPLATES mengarah ke /opt/xgr-cve/templates atau jalankan lint dengan -t /opt/xgr-cve/templates.
+
+    Checksum gagal saat unduh rilis: pastikan keempat aset (SHA256SUMS, xgr-cve-linux-amd64, xgr-cve-linux-arm64, xgr-cve-templates-v0.1.1.tar.gz) diunduh ke direktori yang sama sebelum menjalankan sha256sum -c SHA256SUMS.
+
+    Akses laporan antar-user (sudo): install.sh menggunakan SUDO_USER untuk menjaga direktori kerja/riwayat tetap konsisten; set XGR_CVE_REPORTS bila ingin memisahkan lokasi output.
+
+Catatan Keamanan & Etika
+>>>>>>> 125efd3 (docs: restore heading markers and clean README)
 
 Gunakan XGR-CVE hanya pada target yang memiliki izin tertulis atau berada dalam cakupan program resmi (authorized security assessment / bug bounty).
+
+
 Lisensi
 
 Dirilis di bawah lisensi MIT (lihat LICENSE).
