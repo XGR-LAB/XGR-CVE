@@ -69,8 +69,7 @@ xgr-cve
 ```
 
 
-<img width="763" height="732" alt="cve4" src="https://github.com/user-attachments/assets/6961cb12-6523-48f4-bc71-5b73c9bae47a" />
-
+<img width="868" height="736" alt="12" src="https://github.com/user-attachments/assets/c3d5e1df-a8a8-48b5-8332-3dde6054a7f4" />
 
 
 ### Perintah CLI
