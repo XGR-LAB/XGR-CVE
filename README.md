@@ -16,12 +16,9 @@ Platform *security triage*, *template governance*, dan pelaporan berbasis Go den
 ---
 <img width="761" height="733" alt="xgr" src="https://github.com/user-attachments/assets/9701ddd0-604e-482b-ad3f-4bdf41269a0e" />
 
-<img width="764" height="734" alt="xgr2" src="https://github.com/user-attachments/assets/05c4752f-3f2d-461d-9950-92d6925cdf6a" />
+
 
 <img width="764" height="734" alt="xgr1" src="https://github.com/user-attachments/assets/0513a061-b6d1-45a9-846c-442dc9bb5c35" />
-
-
-
 
 
 ## Fitur Utama
