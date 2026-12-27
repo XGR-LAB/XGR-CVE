@@ -130,14 +130,16 @@ XGR_CVE_REPORTS=/home/xgr-system/reports/runs xgr-cve clear-history
 ```
 
 
-<img width="763" height="732" alt="cve4" src="https://github.com/user-attachments/assets/3c6cbbce-f4d3-409a-b429-c0cabed9724f" />
-
-
-
-
-
 
 <img width="862" height="731" alt="cve7" src="https://github.com/user-attachments/assets/5e00310b-78e4-4080-924e-07f60e2f968c" />
+
+
+
+
+
+
+<img width="763" height="732" alt="cve4" src="https://github.com/user-attachments/assets/3c6cbbce-f4d3-409a-b429-c0cabed9724f" />
+
 
 
 
