@@ -41,14 +41,14 @@ Platform *security triage*, *template governance*, dan pelaporan berbasis Go den
 ```bash
 mkdir -p /tmp/xgr-cve-release && cd /tmp/xgr-cve-release
 for f in SHA256SUMS xgr-cve-linux-amd64 xgr-cve-linux-arm64 xgr-cve-templates-v0.1.1.tar.gz; do
-  curl -fL "[https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$](https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$){f}" -o "$f"
+ curl -fL "https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/${f}" -o "$f"
 done
 sha256sum -c SHA256SUMS
 ```
 
 ### 2. Build dari Source & Install Sistem
 ```bash
-git clone --branch v0.1.1 --depth 1 [https://github.com/XGR-LAB/XGR-CVE.git](https://github.com/XGR-LAB/XGR-CVE.git)
+git clone --branch v0.1.1 --depth 1 https://github.com/XGR-LAB/XGR-CVE.git
 cd XGR-CVE
 go test ./...
 go build -trimpath -ldflags="-s -w" -o ./xgr-cve ./cmd/xgr-cve
