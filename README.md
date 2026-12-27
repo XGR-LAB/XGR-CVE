@@ -1,4 +1,4 @@
-cd /data/xgr-cve && cat <<'EOF' > README.md
+
 # XGR-CVE — Vulnerability & Exploitation Scanner
 
 **Product:** XGR-CVE by **XGR-LAB**  
@@ -25,31 +25,33 @@ Platform *security triage*, *template governance*, dan pelaporan berbasis Go den
 ## Instalasi
 
 ### 1. Unduh Binary Rilis (`v0.1.1`) + Verifikasi `SHA256SUMS` (Direkomendasikan)
-
+```bash
 mkdir -p /tmp/xgr-cve-release && cd /tmp/xgr-cve-release
 for f in SHA256SUMS xgr-cve-linux-amd64 xgr-cve-linux-arm64 xgr-cve-templates-v0.1.1.tar.gz; do
   curl -fL "[https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$](https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$){f}" -o "$f"
 done
 sha256sum -c SHA256SUMS
+```
 
 ### 2. Build dari Source & Install Sistem
-
+```bash
 git clone --branch v0.1.1 --depth 1 [https://github.com/XGR-LAB/XGR-CVE.git](https://github.com/XGR-LAB/XGR-CVE.git)
 cd XGR-CVE
 go test ./...
 go build -trimpath -ldflags="-s -w" -o ./xgr-cve ./cmd/xgr-cve
 ./xgr-cve -lint -t ./templates
 sudo ./install.sh
+```
 
 ### 3. Uninstall Bersih
-
+```bash
 cd /data/xgr-cve   # atau direktori clone repo
 sudo ./uninstall.sh
+```
 
 ### Penggunaan Lengkap
-
+```bash
 xgr-cve
-
 Menu utama:
 
     [1] Start Security Scan — interactive wizard
@@ -63,30 +65,39 @@ Menu utama:
     [5] Import & Auto-Review Nuclei — convert, review & lint
 
     [0] Exit
-    
+```    
 
 ### Perintah CLI
 
 
 # Lint template
+```bash
 xgr-cve -lint -t /opt/xgr-cve/templates
+```
 
 # Scan terarah dengan allowlist scope
+
+```bash
 xgr-cve -u [https://target.tld](https://target.tld) -allow target.tld,*.target.tld -t /opt/xgr-cve/templates/safe
+```
 
 # Jalankan local web dashboard
+```bash
 xgr-cve serve -addr 127.0.0.1:8080
+```
 
 # Bersihkan history report (dengan konfirmasi)
+```bash
 xgr-cve clear-history
-
+```
 ### Contoh pembersihan riwayat pada folder laporan tertentu:
 
+```bash
 XGR_CVE_REPORTS=/home/xgr-system/reports/runs xgr-cve clear-history
+```
+### Struktur Repositori
 
-### Struktur Repositori.
-
-
+```text
 ├── cmd/xgr-cve/        # Entrypoint CLI/TUI, paths.go, ui_commands.go
 ├── internal/           # Engine, diff, fuzz, guard, loader, model, oast, ratelimit, report, session, tui, web
 ├── scripts/            # Skrip packaging & rilis (release-xgr-cve.sh)
@@ -94,7 +105,7 @@ XGR_CVE_REPORTS=/home/xgr-system/reports/runs xgr-cve clear-history
 ├── install.sh          # Installer multi-user + venv
 ├── uninstall.sh        # Uninstaller (mempertahankan laporan user)
 └── templates-manifest.json
-
+```
 
 ### Rilis & Packaging (`v0.1.1`)
 
