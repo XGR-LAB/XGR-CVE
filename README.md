@@ -1,20 +1,113 @@
-# XGR-CVE — Vulnerability & exploitation Scanner
+# XGR-CVE — Vulnerability & Exploitation Scanner
 
-**Product:** XGR-CVE by **XGR-LAB**
-**Author:** **GHIFFARY AR RASYID** (Creator & Owner)
-**GitHub:** https://github.com/XGR-LAB
-**Policy / Version:** `v6-policy-20261226`
+**Product:** XGR-CVE by **XGR-LAB**  
+**Author:** GHIFFARY AR RASYID (Creator & Owner)  
+**GitHub:** https://github.com/XGR-LAB  
+**Policy / Version:** `v6-policy-20261226` (`v0.1.1`)
 
-Platform *security triage*, *template governance*, dan pelaporan berbasis Go dengan TUI interaktif, *local web dashboard* (`127.0.0.1:8080`), serta pipeline impor & *auto-review* Nuclei.
+Platform *security triage*, *template governance*, dan pelaporan berbasis Go dengan TUI interaktif, *local web dashboard* (`127.0.0.1:8080`), serta *pipeline* impor & *auto-review* Nuclei.
+
+---
+
+## Fitur Utama
+
+- **TUI Interaktif (`xgr-cve`)**: *Wizard* pemindaian, inspeksi & *lint* template, akses cepat *dashboard*, bantuan CLI, serta impor & *auto-review* Nuclei.
+- **Local Web Dashboard (`127.0.0.1:8080`)**: Antarmuka web lokal untuk meninjau hasil audit dan laporan (`reports/runs` atau direktori yang dikonfigurasi).
+- **Template Governance & Lint**: Validasi struktur template (`chains/`, `drafts/`, `safe/`, `tech/`, `verified/`) serta manifest `templates-manifest.json`.
+- **Resolusi Path Portabel (`paths.go`)**: Rantai *fallback* otomatis untuk aset & direktori kerja agar aman dijalankan dari luar repositori.
+- **Manajemen Riwayat Laporan (`clear-history`)**: Pembersihan riwayat *report* dengan pengecekan keamanan path dan konfirmasi pengguna.
+- **Instalasi Multi-User Terisolasi**: Pemasangan aset ke `/opt/xgr-cve`, *wrapper* ke `/usr/local/bin/xgr-cve`, izin baca `a+rX`, resolusi *home* via `SUDO_USER`, dan Python `venv` internal di `/opt/xgr-cve/.venv`.
+
+---
 
 ## Instalasi
-```bash
-go build -o ./xgr-cve ./cmd/xgr-cve
-sudo ./install.sh
-```
 
-## Penggunaan Lengkap
-- Dashboard: `xgr-cve`
-- Lint: `xgr-cve -lint -t /opt/xgr-cve/templates`
-- Scan: `xgr-cve -u https://target.tld -allow target.tld,*.target.tld -t /opt/xgr-cve/templates/safe`
-- Dashboard: `xgr-cve serve -addr 127.0.0.1:8080`
+### 1. Unduh Binary Rilis (`v0.1.1`) + Verifikasi `SHA256SUMS` (Direkomendasikan)
+
+```bash
+mkdir -p /tmp/xgr-cve-release && cd /tmp/xgr-cve-release
+for f in SHA256SUMS xgr-cve-linux-amd64 xgr-cve-linux-arm64 xgr-cve-templates-v0.1.1.tar.gz; do
+  curl -fL "[https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$](https://github.com/XGR-LAB/XGR-CVE/releases/download/v0.1.1/$){f}" -o "$f"
+done
+sha256sum -c SHA256SUMS
+
+2. Build dari Source & Install Sistem
+Bash
+
+git clone --branch v0.1.1 --depth 1 [https://github.com/XGR-LAB/XGR-CVE.git](https://github.com/XGR-LAB/XGR-CVE.git)
+cd XGR-CVE
+go test ./...
+go build -trimpath -ldflags="-s -w" -o ./xgr-cve ./cmd/xgr-cve
+./xgr-cve -lint -t ./templates
+sudo ./install.sh
+
+3. Uninstall Bersih
+Bash
+
+cd /data/xgr-cve   # atau direktori clone repo
+sudo ./uninstall.sh
+
+Penggunaan Lengkap
+Mode Interaktif (TUI)
+Bash
+
+xgr-cve
+
+Menu utama:
+
+    [1] Start Security Scan — interactive wizard
+
+    [2] Open Local Web Dashboard — 127.0.0.1:8080
+
+    [3] Check Available Templates — filter, inspect, & lint
+
+    [4] Help & Manual CLI Commands — cheatsheet
+
+    [5] Import & Auto-Review Nuclei — convert, review & lint
+
+    [0] Exit
+
+    Perintah CLI
+Bash
+
+# Lint template
+xgr-cve -lint -t /opt/xgr-cve/templates
+
+# Scan terarah dengan allowlist scope
+xgr-cve -u [https://target.tld](https://target.tld) -allow target.tld,*.target.tld -t /opt/xgr-cve/templates/safe
+
+# Jalankan local web dashboard
+xgr-cve serve -addr 127.0.0.1:8080
+
+# Bersihkan history report (dengan konfirmasi)
+xgr-cve clear-history
+
+Struktur Repositori.
+├── cmd/xgr-cve/        # Entrypoint CLI/TUI, paths.go, ui_commands.go
+├── internal/           # Engine, diff, fuzz, guard, loader, model, oast, ratelimit, report, session, tui, web
+├── scripts/            # Skrip packaging & rilis (release-xgr-cve.sh)
+├── templates/          # chains/, drafts/, safe/, tech/, verified/
+├── install.sh          # Installer multi-user + venv
+├── uninstall.sh        # Uninstaller (mempertahankan laporan user)
+└── templates-manifest.json
+
+
+## Rilis & Packaging (`v0.1.1`)
+
+```bash
+./scripts/release-xgr-cve.sh v0.1.1
+ls -lh dist/v0.1.1/
+cat dist/v0.1.1/SHA256SUMS
+
+### Cara Menerapkan ke Repo
+1. Simpan teks di atas ke `/data/xgr-cve/README.md` (atau salin lewat editor di GitHub).
+2. Jika ingin langsung menempelkannya dari terminal:
+   ```bash
+   cd /data/xgr-cve && git status -s
+
+   Catatan Keamanan & Etika
+
+Gunakan XGR-CVE hanya pada target yang memiliki izin tertulis atau berada dalam cakupan program resmi (authorized security assessment / bug bounty).
+Lisensi
+
+Dirilis di bawah lisensi MIT (lihat LICENSE).
