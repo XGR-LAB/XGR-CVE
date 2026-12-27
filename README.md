@@ -96,29 +96,19 @@ XGR_CVE_REPORTS=/home/xgr-system/reports/runs xgr-cve clear-history
 └── templates-manifest.json
 
 
-### Rilis & Packaging (v0.1.1)
+### Rilis & Packaging (`v0.1.1`)
 
+```bash
 ./scripts/release-xgr-cve.sh v0.1.1
 ls -lh dist/v0.1.1/
 cat dist/v0.1.1/SHA256SUMS
+```
 
-Troubleshooting Singkat
-
-<<<<<<< HEAD
-  Catatan Keamanan & Etika
-=======
-    Template tidak ditemukan saat menjalankan dari luar repo: pastikan XGR_CVE_TEMPLATES mengarah ke /opt/xgr-cve/templates atau jalankan lint dengan -t /opt/xgr-cve/templates.
-
-    Checksum gagal saat unduh rilis: pastikan keempat aset (SHA256SUMS, xgr-cve-linux-amd64, xgr-cve-linux-arm64, xgr-cve-templates-v0.1.1.tar.gz) diunduh ke direktori yang sama sebelum menjalankan sha256sum -c SHA256SUMS.
-
-    Akses laporan antar-user (sudo): install.sh menggunakan SUDO_USER untuk menjaga direktori kerja/riwayat tetap konsisten; set XGR_CVE_REPORTS bila ingin memisahkan lokasi output.
-
-Catatan Keamanan & Etika
->>>>>>> 125efd3 (docs: restore heading markers and clean README)
+## Catatan Keamanan & Etika
 
 Gunakan XGR-CVE hanya pada target yang memiliki izin tertulis atau berada dalam cakupan program resmi (authorized security assessment / bug bounty).
 
 
-Lisensi
+## Lisensi
 
 Dirilis di bawah lisensi MIT (lihat LICENSE).
