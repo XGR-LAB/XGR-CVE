@@ -21,6 +21,9 @@ Platform *security triage*, *template governance*, dan pelaporan berbasis Go den
 <img width="764" height="734" alt="xgr1" src="https://github.com/user-attachments/assets/0513a061-b6d1-45a9-846c-442dc9bb5c35" />
 
 
+
+<img width="764" height="731" alt="xgr3" src="https://github.com/user-attachments/assets/3b286dd9-2c67-4e41-99e4-e49479d7651a" />
+
 ## Fitur Utama
 
 - **TUI Interaktif (`xgr-cve`)**: *Wizard* pemindaian, inspeksi & *lint* template, akses cepat *dashboard*, bantuan CLI, serta impor & *auto-review* Nuclei.
@@ -99,6 +102,13 @@ xgr-cve -u [https://target.tld](https://target.tld) -allow target.tld,*.target.t
 ```bash
 xgr-cve serve -addr 127.0.0.1:8080
 ```
+
+<img width="1366" height="768" alt="xgr4" src="https://github.com/user-attachments/assets/7b4204da-79cf-4569-b195-bc742084ea6a" />
+
+
+
+<img width="1366" height="768" alt="xgr5" src="https://github.com/user-attachments/assets/a2b4505b-d8ad-43e0-83a3-538a7cae9fda" />
+
 
 # Bersihkan history report (dengan konfirmasi)
 ```bash
