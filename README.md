@@ -83,7 +83,7 @@ xgr-cve -lint -t /opt/xgr-cve/templates
 # Scan terarah dengan allowlist scope
 
 ```bash
-xgr-cve -u [https://target.tld](https://target.tld) -allow target.tld,*.target.tld -t /opt/xgr-cve/templates/safe
+xgr-cve -u https://target.tld -allow target.tld,*.target.tld -t /opt/xgr-cve/templates/safe
 ```
 
 # Jalankan local web dashboard
