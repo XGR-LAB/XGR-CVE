@@ -158,4 +158,4 @@ Gunakan XGR-CVE hanya pada target yang memiliki izin tertulis atau berada dalam 
 
 ## Lisensi
 
-Dirilis di bawah lisensi MIT (lihat LICENSE).
+Dirilis di bawah lisensi **MIT** (lihat [LICENSE](LICENSE)).
